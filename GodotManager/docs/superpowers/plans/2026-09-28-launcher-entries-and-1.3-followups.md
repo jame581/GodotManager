@@ -20,8 +20,7 @@
 - Linux `.desktop` file names start with `godman-godot-`; `clean` may glob only that prefix.
 - Linux icon file name: `godman-godot.svg`; Godot logo is CC BY 4.0 (Andrea Calabró) — README must attribute it.
 - Windows launcher/shortcut name stays `Godot <Version> (<Edition>).lnk` so 1.3.x-era shortcuts are found and deleted by name.
-- Commit after each task. End every commit message with:
-  `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- Commit after each task.
 
 ## Deviations from the spec (decided while planning — spec updated to match)
 
@@ -273,9 +272,7 @@ Run: `dotnet test --filter "FullyQualifiedName~AppPathsTests"` → PASS, then `d
 
 ```bash
 git add GodotManager/Config/AppPaths.cs GodotManager.Tests
-git commit -m "feat(paths): resolve launcher entry locations per scope
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(paths): resolve launcher entry locations per scope"
 ```
 
 ---
@@ -840,9 +837,7 @@ Run: `dotnet test -v minimal` → all pass (306+ passed, 0 failed).
 
 ```bash
 git add GodotManager/Assets GodotManager/GodotManager.csproj GodotManager/Services GodotManager.Tests
-git commit -m "feat(launcher): add LauncherService for per-install launcher entries
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(launcher): add LauncherService for per-install launcher entries"
 ```
 
 ---
@@ -1011,9 +1006,7 @@ private bool GlobalEntriesEquivalent(List<InstallEntry> current, List<InstallEnt
 
 ```bash
 git add GodotManager/Services/RegistryService.cs GodotManager.Tests CLAUDE.md
-git commit -m "fix(registry): persist in-place changes to global entries
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "fix(registry): persist in-place changes to global entries"
 ```
 
 ---
@@ -1442,9 +1435,7 @@ git add GodotManager GodotManager.Tests
 git commit -m "feat(launcher): create entries on install, backfill on activate
 
 install --activate now cleans up the previously active install the way
-activate does, instead of leaking its shim, PATH entry and shortcut.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+activate does, instead of leaking its shim, PATH entry and shortcut."
 ```
 
 ---
@@ -1539,9 +1530,7 @@ _environment.Launcher.Delete(install);
 
 ```bash
 git add GodotManager GodotManager.Tests
-git commit -m "fix(remove): delete the install's launcher entry and shortcuts
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "fix(remove): delete the install's launcher entry and shortcuts"
 ```
 
 ---
@@ -1650,9 +1639,7 @@ Update the confirm prompt text to "This will remove godman installs, shims, laun
 
 ```bash
 git add GodotManager/Commands GodotManager.Tests
-git commit -m "fix(clean): remove godman's launcher entries and icon
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "fix(clean): remove godman's launcher entries and icon"
 ```
 
 ---
@@ -1756,9 +1743,7 @@ move `_progressBar` to `Y = 9` and `_statusLabel` to `Y = 10`, add `_launcherChe
 
 ```bash
 git add GodotManager GodotManager.Tests
-git commit -m "feat(launcher): doctor reports missing entries; TUI opt-out checkbox
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat(launcher): doctor reports missing entries; TUI opt-out checkbox"
 ```
 
 ---
@@ -1905,9 +1890,7 @@ Also, after the `finally`, the registry reload `await _registry.LoadAsync(cancel
 
 ```bash
 git add GodotManager/Services/InstallerService.cs GodotManager.Tests/InstallerServiceInternalsTests.cs
-git commit -m "fix(install): bound the post-kill wait; keep cache only on real cancels
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "fix(install): bound the post-kill wait; keep cache only on real cancels"
 ```
 
 ---
@@ -2001,9 +1984,7 @@ In `Program.cs` register `config.AddCommand<VersionCommand>("version").WithDescr
 
 ```bash
 git add GodotManager GodotManager.Tests
-git commit -m "feat: add godman version command
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "feat: add godman version command"
 ```
 
 ---
@@ -2026,9 +2007,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 ```bash
 git add README.md GodotManager/docs/PLAN.md CLAUDE.md
-git commit -m "docs: launcher entries, --no-shortcut, version command
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+git commit -m "docs: launcher entries, --no-shortcut, version command"
 ```
 
 - [ ] **Step 6: Whole-branch review** — dispatch the `elevation-parity-reviewer` agent on `git diff main...HEAD` restricted to this plan's commits, telling it: `CreateShortcuts`/`DeleteShortcuts` moved from `EnvironmentService` into `LauncherService` (moved, not new); the global `share/applications` write is new machine-wide state; `install --activate` gained a cleanup call; remove paths gained a post-save delete.
