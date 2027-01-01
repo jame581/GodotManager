@@ -145,9 +145,7 @@ Expected: Passed! 111 passed, 3 skipped.
 
 ```bash
 git add GodotManager/GodotManager.csproj
-git commit -m "deps: add Terminal.Gui v2 prerelease for TUI rework
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "deps: add Terminal.Gui v2 prerelease for TUI rework"
 ```
 
 ---
@@ -498,9 +496,7 @@ git commit -m "feat(tui): add TuiApp main window with two-panel layout
 
 Orchestrates Terminal.Gui v2 app lifecycle, left/right panel split,
 status bar shortcuts, and global keyboard handlers. Delegates to
-existing services for all business operations.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+existing services for all business operations."
 ```
 
 ---
@@ -586,9 +582,7 @@ git add GodotManager/Tui/InstallsListView.cs
 git commit -m "feat(tui): add InstallsListView left panel
 
 Scrollable install list with j/k vim bindings, active marker,
-and SelectionChanged event for driving the details panel.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+and SelectionChanged event for driving the details panel."
 ```
 
 ---
@@ -679,9 +673,7 @@ git add GodotManager/Tui/DetailsView.cs
 git commit -m "feat(tui): add DetailsView right panel
 
 Displays all InstallEntry fields and action key hints for the
-selected install.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+selected install."
 ```
 
 ---
@@ -870,9 +862,7 @@ git add GodotManager/Tui/BrowseView.cs
 git commit -m "feat(tui): add BrowseView version browser panel
 
 Async version fetching from GitHub, stable-only toggle, text filter,
-and version selection event for triggering install.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+and version selection event for triggering install."
 ```
 
 ---
@@ -1098,9 +1088,7 @@ git add GodotManager/Tui/InstallDialog.cs
 git commit -m "feat(tui): add InstallDialog modal wizard
 
 Collects version, edition, platform, scope with progress bar and
-delegates to InstallerService. Supports preset version from browse view.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+delegates to InstallerService. Supports preset version from browse view."
 ```
 
 ---
@@ -1234,9 +1222,7 @@ git add GodotManager/Tui/DoctorDialog.cs
 git commit -m "feat(tui): add DoctorDialog modal diagnostics
 
 Shows registry status, environment variables, shim checks, paths,
-and legacy path warnings in a scrollable text view.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+and legacy path warnings in a scrollable text view."
 ```
 
 ---
@@ -1305,9 +1291,7 @@ internal sealed class HelpOverlay : Dialog
 
 ```bash
 git add GodotManager/Tui/HelpOverlay.cs
-git commit -m "feat(tui): add HelpOverlay keyboard reference dialog
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "feat(tui): add HelpOverlay keyboard reference dialog"
 ```
 
 ---
@@ -1406,9 +1390,7 @@ git add -A
 git commit -m "feat(tui): wire TuiApp and remove TuiRunner
 
 Replace Spectre.Console menu TUI with Terminal.Gui v2 persistent
-two-panel interface. TuiCommand now delegates to TuiApp.Run().
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+two-panel interface. TuiCommand now delegates to TuiApp.Run()."
 ```
 
 ---
@@ -1451,9 +1433,7 @@ git add GodotManager/Tui/TuiApp.cs
 git commit -m "feat(tui): wire browse → install version preset
 
 Selecting a version in BrowseView opens InstallDialog pre-filled
-with the selected version string.
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+with the selected version string."
 ```
 
 ---
@@ -1512,9 +1492,7 @@ Verify:
 
 ```bash
 git add -A
-git commit -m "fix(tui): resolve Terminal.Gui v2 API compatibility issues
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "fix(tui): resolve Terminal.Gui v2 API compatibility issues"
 ```
 
 ---
@@ -1560,9 +1538,7 @@ Also update the scope line at the top of the file to include Phase 4:
 
 ```bash
 git add GodotManager/docs/PLAN.md
-git commit -m "docs: mark Phase 4 TUI rework as complete
-
-Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+git commit -m "docs: mark Phase 4 TUI rework as complete"
 ```
 
 ---
