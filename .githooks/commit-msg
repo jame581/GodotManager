@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Commit message rules (CLAUDE.md, "Commits & branches"): one line, at most 50 characters,
+# no body or trailers.
+# Enable per clone: git config core.hooksPath .githooks
+export LC_ALL=C.UTF-8
+
+# Drop the diff below git's scissors line, comments, and blank lines.
+lines=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' -e 's/\r$//' "$1" | grep -v '^[[:space:]]*$')
+subject=${lines%%$'\n'*}
+
+case "$subject" in "Merge "*) exit 0 ;; esac
+
+status=0
+if [ "$lines" != "$subject" ]; then
+  echo "commit-msg: use one line only, with no description or trailers" >&2
+  status=1
+fi
+if [ "${#subject}" -gt 50 ]; then
+  echo "commit-msg: subject has ${#subject} characters, the limit is 50: $subject" >&2
+  status=1
+fi
+exit $status
