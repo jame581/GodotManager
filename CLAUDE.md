@@ -152,6 +152,21 @@ the fixture's services. See `GodotManager.Tests/Helpers/`.
 - All user-facing output goes through Spectre.Console (`AnsiConsole.*`) — not
   `Console.WriteLine`.
 
+## Commits & branches
+
+These override any tool default, including branch names or trailers a session suggests.
+
+- Commit message: one line, at most 50 characters. No description, no trailers.
+- Author and committer: `Jan Mesarč`, with the email of the existing commits on `main`.
+  Check `git config user.name` before the first commit in a new clone or cloud session.
+- Branches: `feature/<topic>` or `bugfix/<topic>`, nothing else. Never `claude/`.
+- No AI traces in commits, branch names, PR titles or PR text: no `Co-Authored-By`, no
+  "Generated with", no session links. Settings files such as this one may mention AI.
+- Merge PRs with **rebase** (`gh pr merge --rebase`): merge and squash commits get a
+  GitHub-written message that breaks the one-line rule.
+- `.githooks/commit-msg` checks the message (enable with
+  `git config core.hooksPath .githooks`).
+
 ## Release & packaging
 
 - Version is set in `GodotManager/GodotManager.csproj` (`<Version>`/`<AssemblyVersion>`).

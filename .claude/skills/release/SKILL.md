@@ -31,12 +31,12 @@ pushing the tag.
 
 ## Steps
 
-1. On the release branch, set both in `GodotManager/GodotManager.csproj`:
+1. On the release branch (`feature/release-X.Y.Z`), set both in `GodotManager/GodotManager.csproj`:
    `<Version>X.Y.Z</Version>` and `<AssemblyVersion>X.Y.Z.0</AssemblyVersion>`.
 2. Mark the phase complete in `GodotManager/docs/PLAN.md`; update README.md if user-facing
    behaviour changed.
 3. `dotnet test -v minimal` must pass. Commit `chore(release): bump to X.Y.Z`.
-4. Merge the PR to `main` (`gh pr merge`), then `git checkout main && git pull`.
+4. Merge the PR to `main` (`gh pr merge --rebase`), then `git checkout main && git pull`.
 5. **Ask the user**, then: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 6. `gh run watch` on the `release` run; confirm `gh release view vX.Y.Z` lists
    `godman-windows-x64-X.Y.Z.zip`, `godman-linux-x64-X.Y.Z.tar.gz`, and checksums.
