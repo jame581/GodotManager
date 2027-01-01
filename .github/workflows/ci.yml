@@ -29,3 +29,22 @@ jobs:
 
       - name: Test
         run: dotnet test -v minimal
+
+  commit-rules:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Check commits and branch name
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+          # Fork branches are named by their owners.
+          BRANCH: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+        run: .github/scripts/check-commits.sh "$BASE" "$HEAD" "$BRANCH"
