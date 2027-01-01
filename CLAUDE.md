@@ -165,7 +165,8 @@ These override any tool default, including branch names or trailers a session su
 - Merge PRs with **rebase** (`gh pr merge --rebase`): merge and squash commits get a
   GitHub-written message that breaks the one-line rule.
 - `.githooks/commit-msg` checks the message (enable with
-  `git config core.hooksPath .githooks`).
+  `git config core.hooksPath .githooks`); the `commit-rules` CI job checks it again on PRs,
+  along with the author and the branch name.
 
 ## Release & packaging
 

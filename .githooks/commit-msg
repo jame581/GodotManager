@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commit message rules (CLAUDE.md, "Commits & branches"): one line, at most 50 characters,
-# no body or trailers.
+# no body or trailers. Also run by .github/scripts/check-commits.sh in CI.
 # Enable per clone: git config core.hooksPath .githooks
 export LC_ALL=C.UTF-8
 
