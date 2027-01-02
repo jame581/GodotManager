@@ -7,6 +7,8 @@
 
 godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage, and activate Godot Engine builds (Standard and .NET) on Linux and Windows.
 
+**Website:** [godman.janmesarc.online](https://godman.janmesarc.online/)
+
 ## Features
 - Install from official URLs (auto-built) or local archives; supports Linux and Windows, Standard or .NET editions.
 - Scope-aware installs: user or global (requires administrator privileges for global scope).
