@@ -167,12 +167,28 @@ public sealed class UpdateCheckerTests : IDisposable
     public void Windows_UsesWingetOnlyForItsOwnInstalls(string? path, string? expected) =>
         Assert.Equal(expected ?? UpdateCommand.DownloadPage.Text, UpdateCommand.ForWindows(path).Text);
 
+    // The file names must match what packaging/build-linux-packages.sh writes.
+    [Theory]
+    [InlineData("curl -fLo /tmp/godman.deb {0}/godman_1.5.0_amd64.deb && sudo apt install /tmp/godman.deb", "/var/lib/dpkg/info/godman.list", "/usr/bin/dnf")]
+    [InlineData("sudo dnf install {0}/godman-1.5.0-1.x86_64.rpm", "/usr/bin/dnf", "/usr/bin/zypper")]
+    [InlineData("sudo zypper install --allow-unsigned-rpm {0}/godman-1.5.0-1.x86_64.rpm", "/usr/bin/zypper")]
+    [InlineData(null, "/run/ostree-booted", "/usr/bin/dnf")]
+    [InlineData(null)]
+    public void LinuxPackage_IsReplacedByTheNewPackage(string? expected, params string[] files)
+    {
+        var command = UpdateCommand.ForPackage("1.5.0", x => files.Contains(x));
+        Assert.Equal(expected is null, command.IsLink);
+        if (expected is not null)
+        {
+            Assert.Equal(string.Format(expected, "https://github.com/jame581/GodotManager/releases/download/v1.5.0"), command.Text);
+        }
+    }
+
     [Theory]
     [InlineData("/home/a/.local/bin/godman", true, "bash")]
     [InlineData("/home/a/.local/bin/godman", false, "sudo GODMAN_INSTALL_DIR=\"/home/a/.local/bin\" bash")]
     [InlineData("/home/a/my tools/godman", true, "GODMAN_INSTALL_DIR=\"/home/a/my tools\" bash")]
     [InlineData("/usr/local/bin/godman", false, "sudo GODMAN_INSTALL_DIR=\"/usr/local/bin\" bash")]
-    [InlineData("/usr/bin/godman", false, null)]
     [InlineData("/home/a/$(id)/godman", true, null)]
     [InlineData("/home/a/.local/bin/godman-1.4.1", true, null)]
     [InlineData(null, true, null)]

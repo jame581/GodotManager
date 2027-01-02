@@ -241,7 +241,7 @@ internal sealed class TuiApp
     private (InstallRegistry Registry, IReadOnlyList<HealthCheck> Health, HashSet<Guid> Missing) ReadState()
     {
         var registry = _registry.LoadAsync().GetAwaiter().GetResult();
-        return (registry, HealthReport.Build(registry, _paths),
+        return (registry, HealthReport.Build(registry, _paths, GodmanCopies.GetWarning()),
             registry.Installs.Where(x => !Directory.Exists(x.Path)).Select(x => x.Id).ToHashSet());
     }
 

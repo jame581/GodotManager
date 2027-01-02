@@ -92,6 +92,11 @@ internal sealed class DoctorCommand : AsyncCommand<DoctorCommand.Settings>
             DiagnosticContext.WarnAlways(overrideWarning);
         }
 
+        if (GodmanCopies.GetWarning() is { } copiesWarning)
+        {
+            AnsiConsole.MarkupLineInterpolated($"[yellow]{copiesWarning}[/]");
+        }
+
         if (registry.Installs.Count == 0)
         {
             AnsiConsole.MarkupLine("[yellow]No installs registered yet.[/]");
