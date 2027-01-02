@@ -4,7 +4,7 @@ using GodotManager.Services;
 namespace GodotManager.Tui;
 
 /// <summary>
-/// Pure formatting/conversion helpers for InstallDialog's progress bar and
+/// Pure formatting/conversion helpers for the TUI's progress bar and
 /// completion messaging.
 /// </summary>
 /// <remarks>
@@ -14,7 +14,7 @@ namespace GodotManager.Tui;
 /// members — and that initializer throws under the xunit test host in this
 /// environment (a metadata-loading conflict with the test platform's own copy of
 /// <c>System.Diagnostics.CodeAnalysis</c> attributes). Living here instead of on
-/// <c>InstallDialog</c> itself is what lets this logic be unit tested at all.
+/// a view itself is what lets this logic be unit tested at all.
 /// </remarks>
 internal static class InstallProgressPresentation
 {
@@ -30,31 +30,10 @@ internal static class InstallProgressPresentation
         (float)(Math.Clamp(progressPercent, 0d, 100d) / 100d);
 
     /// <summary>
-    /// Same 0..100 convention as <see cref="ToFraction"/>: the threshold below must
-    /// be 100, not 1, or "Finalizing..." never shows until the very last callback.
-    /// </summary>
-    internal static string FormatProgressLabel(double progressPercent) =>
-        progressPercent < 100.0
-            ? $"Installing... {progressPercent:F0}%"
-            : "Finalizing...";
-
-    /// <summary>
-    /// Shown in the dialog's status label after the user cancels a mid-flight
-    /// install (InstallDialog.DoInstallAsync's OperationCanceledException catch).
-    /// A cancellation is not a failure, so this is deliberately distinct wording
-    /// from anything install-failure related.
-    /// </summary>
-    internal static string BuildCancelledStatus() => "Install cancelled.";
-
-    internal static string BuildCompletionStatus(bool unverified) =>
-        unverified ? "Install complete (unverified checksum)." : "Install complete!";
-
-    /// <summary>
     /// The TUI's own account of what CLI installs already tell the user via
     /// DiagnosticContext.WarnAlways when a download could not be checked against
-    /// the checksums published upstream. The TUI owns the whole screen during an
-    /// install, so this reaches the user through the dialog's own widgets rather
-    /// than a write to AnsiConsole.
+    /// the checksums published upstream. The TUI owns the whole screen, so
+    /// this reaches the user through a popup rather than a write to AnsiConsole.
     /// </summary>
     /// <param name="reason">
     /// Why verification did not succeed, from InstallerService's onVerified
@@ -71,9 +50,9 @@ internal static class InstallProgressPresentation
             : $"Installed Godot {version} ({edition})";
 
     /// <summary>
-    /// The single box the dialog shows when an install finishes. When the activation was
+    /// The single box shown when an install needs more than a log line. When the activation was
     /// handed to an elevated child and that failed, it is an error that says both halves:
-    /// the install happened (the dialog still reports Success so the list refreshes) but
+    /// the install happened but
     /// the install is not active -- the TUI's counterpart of InstallCommand's -1. Null
     /// <paramref name="separateActivation"/> means no separate activation ran.
     /// </summary>

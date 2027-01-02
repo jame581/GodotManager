@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GodMan: install and switch Godot versions</title>
+<meta name="description" content="GodMan installs, switches and removes stable Godot Engine builds, Standard and .NET, on 64-bit Windows and Linux. Free, open source, no telemetry.">
+<link rel="canonical" href="https://godman.janmesarc.online/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="GodMan: install and switch Godot versions">
+<meta property="og:description" content="Installs, switches and removes stable Godot Engine builds, Standard and .NET, on 64-bit Windows and Linux.">
+<meta property="og:url" content="https://godman.janmesarc.online/">
+<meta property="og:image" content="https://godman.janmesarc.online/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/godman-icon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Rubik;src:url("assets/fonts/Rubik.woff2") format("woff2");font-weight:300 900;font-display:swap}
+@font-face{font-family:Rubik;src:url("assets/fonts/Rubik-ext.woff2") format("woff2");font-weight:300 900;font-display:swap;unicode-range:U+0100-02BA}
+@font-face{font-family:"JetBrains Mono";src:url("assets/fonts/JetBrainsMono.woff2") format("woff2");font-weight:100 800;font-display:swap}
+:root{
+  --bg:#fff;--text:#1a222b;--muted:#53606d;--line:#d5dde4;--link:#235a86;
+  --blue:#2b6a9b;--on-blue:#fff;--on-blue-soft:#e2eff9;
+  --dark:#1a222b;--term:#0c0c0c;--coral:#ff6b5e;
+  --mono:"JetBrains Mono",Consolas,"DejaVu Sans Mono",monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#14191f;--text:#eef2f5;--muted:#a9b5c0;--line:#313b46;--link:#8cc4ef;--blue:#225880;--dark:#0b0f13;
+}}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 Rubik,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,figure{margin:0}
+h1{font-size:clamp(38px,5.2vw,62px);line-height:1.04;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(29px,3.6vw,42px);line-height:1.12;font-weight:700;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:21px;line-height:1.3;font-weight:600}
+a{color:inherit;text-underline-offset:4px}
+img,svg{display:block;max-width:100%}
+code,pre{font-family:var(--mono);font-variant-ligatures:none}
+:focus-visible{outline:3px solid var(--coral);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1200px;margin:0 auto;padding-inline:24px}
+.soft{color:var(--muted)}
+
+.top{background:var(--blue);color:var(--on-blue)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 30px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:20px;text-decoration:none;margin-right:auto}
+.brand img{width:36px;height:36px;border-radius:9px;box-shadow:0 0 0 1.5px #ffffff40}
+header nav{display:flex;flex-wrap:wrap;gap:0 24px;font-size:16px}
+header nav a{text-decoration:none;padding:10px 0}
+header nav a:hover{text-decoration:underline}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:32px 64px;padding-block:36px 64px}
+.hero-copy{display:grid;gap:24px}
+.lead{font-size:20px;color:var(--on-blue-soft);max-width:33rem}
+.note{font-size:15px;color:var(--on-blue-soft)}
+.cmds{display:grid;gap:14px}
+.cmd b{display:block;font-weight:500;font-size:15px;margin-bottom:6px}
+.box{display:flex;align-items:center;background:var(--dark);color:#fff;border-radius:10px}
+.box code{flex:1;padding:13px 0 13px 16px;font-size:15px;line-height:1.5;overflow-wrap:anywhere}
+.box button{flex:none;min-width:76px;min-height:44px;margin:4px;border:0;border-radius:7px;background:transparent;color:#fff;font:500 15px Rubik,sans-serif;cursor:pointer}
+.box button:hover{background:#ffffff1f}
+
+.rack{width:100%;max-width:500px;justify-self:center}
+.rack svg{width:100%;height:auto;overflow:visible}
+.rack [role=radio]{cursor:pointer;outline:none}
+.rack [role=radio]:focus-visible .face{stroke:#fff;stroke-width:4}
+.rack .v{font:700 27px Rubik,sans-serif;fill:#1a222b}
+.rack .e{font:500 16px Rubik,sans-serif;fill:#3f4c58}
+.rack .face{fill:#cbd8e2}
+.rack [role=radio]:hover .face{fill:#e2eaf0}
+.rack [aria-checked=true] .face{fill:#fff}
+.rack .lamp{fill:#7f909f}
+.rack [aria-checked=true] .lamp{fill:var(--coral)}
+.rack path.c{transition:d .35s ease}
+.rack .plug{transition:transform .35s ease}
+.rack figcaption{margin-top:16px;text-align:center;font-size:16px;color:var(--on-blue-soft)}
+.rack figcaption output{color:#fff;font-weight:600}
+
+main>section{padding-block:clamp(56px,8vw,104px)}
+.intro{display:grid;gap:12px;max-width:44rem}
+.intro p{font-size:19px}
+.shots{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px 36px;margin-top:44px}
+.shots figure{display:grid;grid-template-rows:auto 1fr;gap:18px}
+.shot{background:var(--term);border:1px solid var(--line);border-radius:12px;overflow:hidden;height:clamp(200px,27vw,346px)}
+/* Screenshots are zoomed and cropped here, not in the files. To update one, replace its PNG and adjust these numbers. */
+.shot img{max-width:none;width:136%;height:auto}
+.shot .dialog{width:172%;transform:translate(-19.6%,-6%)}
+figcaption h3{margin-bottom:6px}
+
+.cli{background:var(--dark);color:#fff}
+.cli .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:36px 64px;align-items:start}
+.cli p{color:#b9c6d1}
+.cli ul{list-style:none;padding:0}
+.cli li{padding-block:16px;border-top:1px solid #ffffff2b;display:grid;gap:4px}
+.cli li:last-child{border-bottom:1px solid #ffffff2b}
+.cli li code{font-size:16px;overflow-wrap:anywhere}
+.cli li span{color:#b9c6d1;font-size:16px}
+
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 48px;margin-top:44px}
+.facts div{display:grid;gap:10px;align-content:start}
+.facts svg{width:56px;height:56px}
+.facts p{color:var(--muted)}
+
+.quiet{background:var(--blue);color:#fff}
+.quiet .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px 64px}
+.quiet ul{padding:0;list-style:none;display:grid;gap:20px}
+.quiet li{padding-left:38px;position:relative;color:var(--on-blue-soft)}
+.quiet li strong{color:#fff;font-weight:600}
+.quiet li::before{content:"";position:absolute;left:2px;top:4px;width:10px;height:10px;border:5px solid var(--coral);border-radius:50%;background:#fff}
+
+.get{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 48px;margin-top:40px}
+.get>div{display:grid;gap:14px;align-content:start}
+.get a,.more a{color:var(--link)}
+.more{margin-top:36px}
+footer{border-top:1px solid var(--line);font-size:15px;color:var(--muted)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:24px}
+footer a{padding-block:8px}
+footer p{flex-basis:100%;margin-top:8px}
+
+@media (max-width:860px){
+  .hero,.shots,.cli .wrap,.quiet .wrap{grid-template-columns:minmax(0,1fr)}
+  .hero{padding-block:20px 48px}
+  .shot{height:auto;aspect-ratio:3/2}.shot img:not(.dialog){width:200%}
+  .facts,.get{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:520px){.wrap{padding-inline:18px}.brand{flex-basis:100%}header nav{gap:0 20px;font-size:15px}.box code{font-size:14px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.rack path.c,.rack .plug{transition:none}}
+</style>
+</head>
+<body>
+<div class="top">
+<header class="wrap">
+<a class="brand" href="./"><img src="assets/godman-icon.svg" alt="" width="36" height="36">GodMan</a>
+<nav aria-label="Sections">
+<a href="#features">Features</a>
+<a href="#commands">Commands</a>
+<a href="#download">Download</a>
+<a href="https://github.com/jame581/GodotManager">GitHub</a>
+</nav>
+</header>
+<section class="wrap hero">
+<div class="hero-copy">
+<h1>Install and switch Godot versions</h1>
+<p class="lead">GodMan keeps your Godot builds side by side, Standard and .NET, and points the <code>godot</code> command at the one you want to use now.</p>
+<div class="cmds">
+<div class="cmd"><b>Windows</b><div class="box"><code>winget install --id JanMesarc.GodMan</code><button type="button">Copy</button></div></div>
+<div class="cmd"><b>Linux</b><div class="box"><code>curl -fsSL https://raw.githubusercontent.com/jame581/GodotManager/main/install.sh | bash</code><button type="button">Copy</button></div></div>
+</div>
+<p class="note">Free and open source, for 64-bit Windows and Linux.</p>
+</div>
+
+<figure class="rack">
+<svg viewBox="0 0 460 430" role="radiogroup" aria-label="Choose which Godot version the godot command opens">
+<rect x="158" y="10" width="302" height="420" rx="24" fill="#153a57"/>
+<rect x="150" y="0" width="302" height="420" rx="24" fill="#24303b"/>
+<g id="slots"></g>
+<path class="c" id="shade" fill="none" stroke="#0b1a2766" stroke-width="15" stroke-linecap="round" transform="translate(5 9)"/>
+<path class="c" id="cable" fill="none" stroke="#ff6b5e" stroke-width="15" stroke-linecap="round"/>
+<path class="c" id="shine" fill="none" stroke="#ffb3a9" stroke-width="3.5" stroke-linecap="round" transform="translate(-3 -4)"/>
+<g class="plug" id="plug"><circle r="19" fill="#d94a3e"/><circle r="19" cx="-1.5" cy="-2" fill="#ff6b5e"/><circle r="7" fill="#ffd0c9"/></g>
+<rect x="5" y="329" width="122" height="68" rx="13" fill="#0e2638"/>
+<rect y="320" width="122" height="68" rx="13" fill="#fff"/>
+<rect y="376" width="122" height="12" rx="6" fill="#c6d5e1"/>
+<text x="61" y="359" text-anchor="middle" style="font:600 23px 'JetBrains Mono',monospace" fill="#1a222b">godot</text>
+</svg>
+<figcaption><code>godot</code> opens <output id="now">Godot 4.7.1 .NET</output></figcaption>
+</figure>
+</section>
+</div>
+
+<main>
+<section id="features" class="wrap">
+<div class="intro">
+<h2>Pick a version, install it, use it</h2>
+<p class="soft">Run <code>godman tui</code> and work from one screen in your terminal, by keyboard.</p>
+</div>
+<div class="shots">
+<figure>
+<div class="shot"><img src="assets/screenshots/tui-browse.png" width="1920" height="980" alt="GodMan in a terminal: installed versions on the left, stable Godot releases to choose from on the right"></div>
+<figcaption><h3>Browse what is available</h3><p class="soft">See the Godot releases on GitHub next to the ones you already have. Type to filter the list.</p></figcaption>
+</figure>
+<figure>
+<div class="shot"><img class="dialog" src="assets/screenshots/tui-install.png" width="1920" height="983" alt="GodMan's install dialog with version, edition and scope"></div>
+<figcaption><h3>Choose edition and scope</h3><p class="soft">Standard or .NET, for your user only or for everyone on the computer.</p></figcaption>
+</figure>
+</div>
+</section>
+
+<section id="commands" class="cli">
+<div class="wrap">
+<div class="intro">
+<h2>Everything works as a command too</h2>
+<p>Use it in a setup script or just type it. Add <code style="white-space:nowrap">--dry-run</code> to install, activate or remove to see what would happen first.</p>
+</div>
+<ul>
+<li><code>godman fetch --stable</code><span>List stable Godot releases.</span></li>
+<li><code>godman install --version 4.7.1 --edition DotNet --activate</code><span>Download the .NET build and make it the active one.</span></li>
+<li><code>godman list</code><span>Show your installs, their ids and which one is active.</span></li>
+<li><code>godman activate &lt;id&gt;</code><span>Point <code>godot</code> and <code>GODOT_HOME</code> at another install.</span></li>
+<li><code>godman remove &lt;id&gt; --delete</code><span>Unregister an install and delete its files.</span></li>
+<li><code>godman doctor</code><span>Check that the setup is healthy.</span></li>
+</ul>
+</div>
+</section>
+
+<section class="wrap">
+<h2>Downloads you can rely on</h2>
+<div class="facts">
+<div>
+<svg viewBox="0 0 56 56" aria-hidden="true"><path d="M28 3 50 11v16c0 14-9 22-22 27C15 49 6 41 6 27V11z" fill="#2b6a9b"/><path d="M28 3v51C15 49 6 41 6 27V11z" fill="#4a90c5"/><path d="m17 28 8 8 15-16" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<h3>Checked before use</h3><p>Downloads are compared with the SHA-512 checksums Godot publishes. If they don't match, GodMan stops and deletes the file.</p></div>
+<div>
+<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="3" y="20" width="50" height="18" rx="9" fill="#9fb4c5"/><path d="M12 20h20v18H12a9 9 0 0 1 0-18z" fill="#4a90c5"/><path d="M32 9v38" stroke="#ff6b5e" stroke-width="6" stroke-linecap="round"/></svg>
+<h3>Resumed after a break</h3><p>If the connection drops, the next install continues from where the download stopped.</p></div>
+<div>
+<svg viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="4" width="22" height="22" rx="6" fill="#4a90c5"/><rect x="30" y="4" width="22" height="22" rx="6" fill="#9fb4c5"/><rect x="4" y="30" width="22" height="22" rx="6" fill="#9fb4c5"/><rect x="30" y="30" width="22" height="22" rx="6" fill="#ff6b5e"/></svg>
+<h3>Ready in your app menu</h3><p>Each install gets its own entry in the Windows Start Menu or your Linux app menu.</p></div>
+</div>
+</section>
+
+<section class="quiet">
+<div class="wrap">
+<h2>No account, no telemetry</h2>
+<ul>
+<li><strong>Nothing is reported.</strong> GodMan goes online to list Godot releases, download builds and fetch their checksums.</li>
+<li><strong>No admin rights for your own installs.</strong> They are needed only when you install for everyone on the computer.</li>
+<li><strong>Easy to undo.</strong> <code>godman clean</code> removes the installs, shortcuts and settings it created.</li>
+<li><strong>Open source.</strong> The code is on <a href="https://github.com/jame581/GodotManager">GitHub</a> under the MIT license.</li>
+</ul>
+</div>
+</section>
+
+<section id="download" class="wrap">
+<h2>Get GodMan</h2>
+<div class="get">
+<div><h3>Windows</h3><div class="box"><code>winget install --id JanMesarc.GodMan</code><button type="button">Copy</button></div><p class="soft">Or download the <code>.zip</code> from <a href="https://github.com/jame581/GodotManager/releases/latest">the latest release</a>.</p></div>
+<div><h3>Linux</h3><div class="box"><code>curl -fsSL https://raw.githubusercontent.com/jame581/GodotManager/main/install.sh | bash</code><button type="button">Copy</button></div><p class="soft">Or download the <code>.tar.gz</code> from <a href="https://github.com/jame581/GodotManager/releases/latest">the latest release</a>. You can <a href="https://github.com/jame581/GodotManager/blob/main/install.sh">read the script</a> first.</p></div>
+</div>
+<p class="soft more">You don't need .NET installed to run GodMan. Then start with <code>godman tui</code>, or see the <a href="https://github.com/jame581/GodotManager#readme">full documentation</a>.</p>
+</section>
+</main>
+
+<footer><div class="wrap">
+<a href="https://github.com/jame581/GodotManager">Source on GitHub</a>
+<a href="https://github.com/jame581/GodotManager/issues">Report a problem</a>
+<a href="https://janmesarc.online/">Made by Jan Mesarč</a>
+<a href="https://www.buymeacoffee.com/jame581">Buy me a coffee</a>
+<p>GodMan is an independent project, not affiliated with the Godot Engine or the Godot Foundation.</p>
+</div></footer>
+
+<script>
+{
+const builds=[['4.7.1','.NET'],['4.7.1','Standard'],['4.6.3','Standard'],['3.6.2','Standard']];
+const $=id=>document.getElementById(id);
+const y=i=>62+i*99;
+$('slots').innerHTML=builds.map(([v,e],i)=>`<g role="radio" data-i="${i}" aria-label="Godot ${v} ${e}">
+<rect x="174" y="${y(i)-38}" width="260" height="84" rx="13" fill="#111921"/>
+<rect class="face" x="174" y="${y(i)-42}" width="260" height="82" rx="13"/>
+<circle cx="216" cy="${y(i)}" r="25" fill="#8296a6"/><circle cx="216" cy="${y(i)+1}" r="21" fill="#111921"/>
+<text class="v" x="260" y="${y(i)-1}">${v}</text><text class="e" x="260" y="${y(i)+22}">${e}</text>
+<circle class="lamp" cx="409" cy="${y(i)}" r="8"/></g>`).join('');
+const slots=[...$('slots').children];
+const pick=i=>{
+  slots.forEach((s,n)=>{s.setAttribute('aria-checked',n===i);s.setAttribute('tabindex',n===i?0:-1)});
+  const d=i===3?`M112 354C150 354 170 ${y(i)} 216 ${y(i)}`:`M61 322C61 ${y(i)+90-i*20} 96 ${y(i)} 216 ${y(i)}`;
+  for(const id of ['shade','cable','shine'])$(id).setAttribute('d',d);
+  $('plug').style.transform=`translate(216px,${y(i)}px)`;
+  $('now').textContent=`Godot ${builds[i].join(' ')}`;
+};
+slots.forEach((s,i)=>{
+  s.addEventListener('click',()=>pick(i));
+  s.addEventListener('keydown',e=>{
+    const step={ArrowDown:1,ArrowRight:1,ArrowUp:-1,ArrowLeft:-1}[e.key];
+    if(step){e.preventDefault();const n=(i+step+slots.length)%slots.length;pick(n);slots[n].focus()}
+  });
+});
+pick(0);
+document.querySelectorAll('.box button').forEach(b=>{
+  const code=b.previousElementSibling;
+  b.setAttribute('aria-label','Copy '+code.textContent);
+  b.addEventListener('click',async()=>{
+    try{await navigator.clipboard.writeText(code.textContent);b.textContent='Copied'}
+    catch{getSelection().selectAllChildren(code);b.textContent='Selected'}
+    setTimeout(()=>b.textContent='Copy',1800);
+  });
+});
+}
+</script>
+</body>
+</html>

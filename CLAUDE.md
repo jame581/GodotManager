@@ -57,6 +57,14 @@ Two rules learned the hard way, both from bugs that shipped past a green suite:
   launchers return an `ElevatedOperationResult` rather than printing, because the TUI
   calls them while Terminal.Gui owns the screen.
 
+## TUI structure
+
+Only `Tui/TuiApp.cs` and `Tui/Views/ScreenView.cs` may reference Terminal.Gui: its module
+initializer throws under the xunit host, so anything that touches it cannot be tested. Keys
+and state live in `TuiModel`, popups in `TuiPopups`, drawing in `TuiScreen` on a `TuiCanvas`.
+`InstallerService` reads the registry before the download and saves it afterwards, so the
+model refuses activate, deactivate and remove while an install runs.
+
 ## Path resolution & test isolation
 
 `AppPaths` reads `GODMAN_HOME` and `GODMAN_GLOBAL_ROOT` (with legacy

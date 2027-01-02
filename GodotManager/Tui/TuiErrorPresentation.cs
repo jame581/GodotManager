@@ -20,7 +20,7 @@ internal static class TuiErrorPresentation
     /// A failed global-registry write (see RegistryService.SaveAsync) reaches
     /// TuiApp's activate/deactivate/remove handlers as a GodmanException whose
     /// actionable remedy (e.g. "re-run with sudo") rides entirely on Hint, same as
-    /// InstallDialog's install failures. Showing only ex.Message would silently
+    /// a failed install. Showing only ex.Message would silently
     /// drop it, leaving a TUI user with a bare failure and no next step.
     /// </summary>
     /// <remarks>

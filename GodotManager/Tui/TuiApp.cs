@@ -1,4 +1,4 @@
-using System.Reflection;
+using GodotManager.Commands;
 using GodotManager.Config;
 using GodotManager.Domain;
 using GodotManager.Services;
@@ -6,11 +6,14 @@ using GodotManager.Tui.Views;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
-using Terminal.Gui.ViewBase;
 using Terminal.Gui.Views;
 
 namespace GodotManager.Tui;
 
+/// <summary>
+/// Connects <see cref="TuiModel"/> to the terminal and to the services. Work runs off the UI
+/// thread and reports back through <see cref="Ui"/>; only the UI thread touches the model.
+/// </summary>
 internal sealed class TuiApp
 {
     private readonly RegistryService _registry;
@@ -19,18 +22,15 @@ internal sealed class TuiApp
     private readonly AppPaths _paths;
     private readonly GodotDownloadUrlBuilder _urlBuilder;
     private readonly GodotVersionFetcher _fetcher;
+    private readonly TuiModel _model = new();
 
+    // One registry change at a time: each loads the file, changes it and saves it.
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly List<Task> _work = [];
+    private CancellationTokenSource? _installCancellation;
     private IApplication? _app;
-
-    private InstallsListView? _installsList;
-    private DetailsView? _detailsView;
-    private BrowseView? _browseView;
-    private FrameView? _leftFrame;
-    private FrameView? _rightFrame;
-    private Label? _statusMessage;
-    private Label? _infoLabel;
-    private int _statusClearToken;
-    private bool _browseMode;
+    private ScreenView? _view;
+    private volatile bool _closing;
 
     public TuiApp(
         RegistryService registry,
@@ -54,652 +54,500 @@ internal sealed class TuiApp
         app.Init();
         _app = app;
 
-        // Load registry synchronously before building UI
-        InstallRegistry? initialRegistry = null;
+        var screen = new TuiScreen(
+            VersionCommand.GodmanVersion, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+        var window = new Window { BorderStyle = LineStyle.None };
+        _view = new ScreenView(
+            (width, height) => screen.Draw(_model, width, height),
+            (x, y, flags) => HandleMouse(screen, x, y, flags));
+        window.Add(_view);
+
+        // Application level, and always handled: Terminal.Gui would otherwise quit on Esc.
+        app.Keyboard.KeyDown += (_, key) =>
+        {
+            key.Handled = true;
+            if (ToTuiKey(key) is { } input)
+            {
+                Handle(input);
+            }
+        };
+
         try
         {
-            initialRegistry = _registry.LoadAsync().GetAwaiter().GetResult();
+            Show(ReadState());
         }
-        catch
+        catch (Exception ex)
         {
-            // Will show empty list; errors surface through Doctor
-        }
-
-        var window = new Window
-        {
-            Title = "Godot Manager",
-            BorderStyle = LineStyle.Single
-        };
-
-        var leftFrame = new FrameView
-        {
-            Title = "Installs",
-            X = 0,
-            Y = 0,
-            Width = Dim.Percent(30),
-            Height = Dim.Fill(2)
-        };
-        _leftFrame = leftFrame;
-
-        _rightFrame = new FrameView
-        {
-            Title = "Details",
-            X = Pos.Right(leftFrame),
-            Y = 0,
-            Width = Dim.Fill(),
-            Height = Dim.Fill(2)
-        };
-
-        _installsList = new InstallsListView();
-        _installsList.SelectionChanged += OnInstallSelectionChanged;
-        leftFrame.Add(_installsList);
-
-        _detailsView = new DetailsView();
-        _browseView = new BrowseView(_fetcher, app);
-        _browseView.VersionSelected += OnBrowseVersionSelected;
-        _rightFrame.Add(_detailsView);
-
-        // Populate install list from pre-loaded registry
-        if (initialRegistry is not null)
-        {
-            _installsList.SetInstalls(initialRegistry);
-            UpdateDetailsForSelection();
+            ShowError("Could not read the list of installs", ex);
         }
 
-        // Info bar with status message and version info
-        var infoBar = new View
-        {
-            Y = Pos.AnchorEnd(2),
-            Width = Dim.Fill(),
-            Height = 1,
-            CanFocus = false
-        };
-
-        _statusMessage = new Label
-        {
-            Text = "",
-            X = 1,
-            Y = 0,
-            Width = Dim.Percent(40)
-        };
-
-        var infoText = BuildInfoText(initialRegistry);
-        _infoLabel = new Label
-        {
-            Text = infoText,
-            X = Pos.AnchorEnd(infoText.Length + 1),
-            Y = 0
-        };
-
-        infoBar.Add(_statusMessage, _infoLabel);
-
-        var statusBar = new StatusBar
-        {
-            Y = Pos.AnchorEnd(1)
-        };
-        statusBar.Add(
-            new Shortcut(Key.F1, "Browse", () => EnterBrowseMode(app), ""),
-            new Shortcut(Key.F2, "Install", () => ShowInstallDialog(app), ""),
-            new Shortcut(Key.F3, "Doctor", () => ShowDoctorDialog(app), ""),
-            new Shortcut(Key.Q.WithCtrl, "Quit", () => RequestStop(window), "")
-        );
-
-        window.Add(leftFrame, _rightFrame, infoBar, statusBar);
-
-        window.KeyDown += (s, e) => HandleGlobalKey(e, app, window);
-
-        // Use Application-level KeyDown to intercept a/d/r BEFORE the
-        // focused view (e.g., the inner ListView) gets a chance to swallow
-        // them as type-ahead navigation.
-        app.Keyboard.KeyDown += (_, key) => HandleActionKey(key, app, window);
+        FetchReleases(skipCache: false);
 
         app.Run(window);
+
+        _closing = true;
+        _installCancellation?.Cancel();
+        // A cancelled install still cleans up its staging directory.
+        Task.WhenAll(_work).ContinueWith(_ => { }).Wait(TimeSpan.FromSeconds(5));
         window.Dispose();
         ((IDisposable)app).Dispose();
-
         return 0;
     }
 
-    private void HandleGlobalKey(Key key, IApplication app, Window window)
+    private static TuiKey? ToTuiKey(Key key)
     {
-        if (key == Key.Tab)
-        {
-            TogglePanelFocus();
-            key.Handled = true;
-        }
-        else if (key == Key.Esc && _browseMode)
-        {
-            ExitBrowseMode();
-            _leftFrame?.SetFocus();
-            key.Handled = true;
-        }
-        else if (key == Key.Q && !(_browseView?.HasFocus ?? false))
-        {
-            RequestStop(window);
-            key.Handled = true;
-        }
-        else if (key.AsRune.Value == '?')
-        {
-            ShowHelpOverlay(app);
-            key.Handled = true;
-        }
+        if (key == Key.Q.WithCtrl || key == Key.C.WithCtrl) return KeyCode.Quit;
+        if (key == Key.CursorUp) return KeyCode.Up;
+        if (key == Key.CursorDown) return KeyCode.Down;
+        if (key == Key.CursorLeft) return KeyCode.Left;
+        if (key == Key.CursorRight) return KeyCode.Right;
+        if (key == Key.PageUp) return KeyCode.PageUp;
+        if (key == Key.PageDown) return KeyCode.PageDown;
+        if (key == Key.Home) return KeyCode.Home;
+        if (key == Key.End) return KeyCode.End;
+        if (key == Key.Enter) return KeyCode.Enter;
+        if (key == Key.Esc) return KeyCode.Escape;
+        if (key == Key.Tab) return KeyCode.Tab;
+        if (key == Key.Tab.WithShift) return KeyCode.BackTab;
+        if (key == Key.Backspace) return KeyCode.Backspace;
+        if (key == Key.F1) return KeyCode.F1;
+        if (key == Key.F2) return KeyCode.F2;
+        if (key == Key.F3) return KeyCode.F3;
+        if (key.IsCtrl || key.IsAlt) return null;
+
+        var rune = key.AsRune;
+        return rune.IsBmp && rune.Value >= ' ' ? (char)rune.Value : null;
     }
 
-    private static void RequestStop(Window window)
+    private void HandleMouse(TuiScreen screen, int x, int y, MouseFlags flags)
     {
-        window.RequestStop();
-    }
-
-    private void TogglePanelFocus()
-    {
-        if (_leftFrame is null || _rightFrame is null) return;
-
-        if (_leftFrame.HasFocus)
+        if (flags.HasFlag(MouseFlags.WheeledDown) || flags.HasFlag(MouseFlags.WheeledUp))
         {
-            _rightFrame.SetFocus();
+            Handle(flags.HasFlag(MouseFlags.WheeledDown) ? KeyCode.Down : KeyCode.Up);
         }
-        else
+        else if (flags.HasFlag(MouseFlags.LeftButtonClicked) && _model.Popup is null && _view is not null
+            && screen.HitTest(_model, _view.Viewport.Width, _view.Viewport.Height, x, y) is { } hit)
         {
-            // Moving focus to the Installs list — if we're in Browse,
-            // exit it first so Details becomes visible alongside the
-            // selected install (spec invariant: focus on Installs ⇒
-            // right panel = Details).
-            if (_browseMode)
+            _model.FocusPanel(hit.Panel);
+            if (hit.Row is { } row)
             {
-                ExitBrowseMode();
+                _model.Select(hit.Panel, row);
             }
-            _leftFrame.SetFocus();
+
+            _view.SetNeedsDraw();
         }
     }
 
-    private bool IsBrowseFocused() => _browseView?.HasFocus ?? false;
-
-    private void HandleActionKey(Key key, IApplication app, View mainWindow)
+    private void Handle(TuiKey key)
     {
-        if (key.Handled) return;
-        if (key != Key.A && key != Key.D && key != Key.R) return;
-        // Skip when a modal dialog is on top (Install/Doctor/Help/MessageBox)
-        // so letter keys flow into the modal's text fields and buttons as usual.
-        if (app.TopRunnableView != mainWindow) return;
-        // Skip when Browse's filter text field has focus — user is typing
-        // a search term, not invoking an action.
-        if (_browseView?.IsFilterFocused == true) return;
-
-        if (IsBrowseFocused())
+        switch (_model.Handle(key))
         {
-            var verb = key == Key.A ? "activate"
-                : key == Key.D ? "deactivate"
-                : "remove";
-            SetStatus($"Switch to Installs (Tab) to {verb}");
-            key.Handled = true;
+            case QuitAction:
+                _app!.RequestStop();
+                break;
+            case InstallAction install:
+                Install(install.Choice);
+                break;
+            case CancelInstallAction:
+                _installCancellation?.Cancel();
+                break;
+            case ActivateAction activate:
+                Work("Activation failed", () => ActivateAsync(activate.Entry));
+                break;
+            case DeactivateAction:
+                Work("Deactivation failed", DeactivateAsync);
+                break;
+            case RemoveAction remove:
+                Work("Remove failed", () => RemoveAsync(remove.Entry, remove.DeleteFiles));
+                break;
+            case RefreshAction:
+                Work("Could not read the list of installs", () => Task.CompletedTask);
+                FetchReleases(skipCache: true);
+                break;
+        }
+
+        _view?.SetNeedsDraw();
+    }
+
+    private void Ui(Action action)
+    {
+        if (_closing)
+        {
             return;
         }
 
-        var entry = _installsList?.SelectedEntry;
-        if (entry is null)
+        try
         {
-            SetStatus("No install selected");
-            key.Handled = true;
+            _app!.Invoke(() =>
+            {
+                action();
+                _view?.SetNeedsDraw();
+            });
+        }
+        catch (Exception) when (_closing)
+        {
+            // The app went away between the check and the call.
+        }
+    }
+
+    private void Run(Func<Task> work)
+    {
+        _work.RemoveAll(x => x.IsCompleted);
+        _work.Add(Task.Run(work));
+    }
+
+    /// <summary>Runs one change to the installs and shows the result, whether it worked or not.</summary>
+    private void Work(string failure, Func<Task> work) => Run(async () =>
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            await work();
+        }
+        catch (Exception ex)
+        {
+            Ui(() => ShowError(failure, ex));
+        }
+        finally
+        {
+            Reload();
+            _gate.Release();
+        }
+    });
+
+    private (InstallRegistry Registry, IReadOnlyList<HealthCheck> Health, HashSet<Guid> Missing) ReadState()
+    {
+        var registry = _registry.LoadAsync().GetAwaiter().GetResult();
+        return (registry, HealthReport.Build(registry, _paths),
+            registry.Installs.Where(x => !Directory.Exists(x.Path)).Select(x => x.Id).ToHashSet());
+    }
+
+    private void Show((InstallRegistry Registry, IReadOnlyList<HealthCheck> Health, HashSet<Guid> Missing) state) =>
+        _model.SetRegistry(state.Registry, state.Health, state.Missing);
+
+    private void Reload()
+    {
+        try
+        {
+            var state = ReadState();
+            Ui(() => Show(state));
+        }
+        catch (Exception ex)
+        {
+            Ui(() => ShowError("Could not read the list of installs", ex));
+        }
+    }
+
+    private void ShowError(string what, Exception ex) => ShowProblem(what, TuiErrorPresentation.BuildErrorBody(what, ex));
+
+    private void ShowProblem(string log, string body)
+    {
+        _model.AddLog(log, Tone.Bad);
+        _model.Show(new MessagePopup("Error", body, Tone.Bad));
+    }
+
+    private void Fail(string what, ElevatedOperationResult result) =>
+        Ui(() => ShowProblem(what, $"{what}: {result.Error}" + (result.Hint is null ? "" : $"\n{result.Hint}")));
+
+    /// <param name="warning">Worth a popup: it says why `godot` may still run something else.</param>
+    private void Done(string text, string? warning = null) => Ui(() =>
+    {
+        _model.AddLog(text);
+        if (warning is not null)
+        {
+            _model.Show(new MessagePopup("Done, but check this", warning, Tone.Warn));
+        }
+    });
+
+    private void FetchReleases(bool skipCache)
+    {
+        if (_model.LoadingReleases)
+        {
             return;
         }
 
-        if (key == Key.A)
-        {
-            if (entry.IsActive) SetStatus($"{entry.Version} is already active");
-            else _ = ActivateSelectedAsync(app);
-        }
-        else if (key == Key.D)
-        {
-            _ = DeactivateAsync(app);
-        }
-        else if (key == Key.R)
-        {
-            _ = RemoveSelectedAsync(app);
-        }
-        key.Handled = true;
-    }
-
-    private void RestoreBrowseFocusIfNeeded()
-    {
-        if (_browseMode && _browseView is not null && !_browseView.HasFocus)
-        {
-            _browseView.FocusList();
-        }
-    }
-
-    private void EnterBrowseMode(IApplication app)
-    {
-        if (_browseView is null || _rightFrame is null) return;
-
-        if (_browseMode)
-        {
-            // Already in Browse — just ensure focus is on the list,
-            // in case it had drifted (e.g., into the filter).
-            _browseView.FocusList();
-            return;
-        }
-
-        _browseMode = true;
-        _rightFrame.RemoveAll();
-        _rightFrame.Title = "Browse Versions";
-        _rightFrame.Add(_browseView);
-        _browseView.FocusList();
-
-        SetStatus("Loading versions...", durationMs: 10000);
-        _ = _browseView.LoadVersionsAsync().ContinueWith(_ =>
-            _app?.Invoke(() => SetStatus("Versions loaded")));
-    }
-
-    private void ExitBrowseMode()
-    {
-        if (_detailsView is null || _rightFrame is null) return;
-        if (!_browseMode) return;
-
-        _browseMode = false;
-        _rightFrame.RemoveAll();
-        _rightFrame.Title = "Details";
-        _rightFrame.Add(_detailsView);
-        UpdateDetailsForSelection();
-    }
-
-    private void OnInstallSelectionChanged(object? sender, InstallEntry? entry)
-    {
-        if (!_browseMode)
-        {
-            _detailsView?.ShowEntry(entry);
-        }
-    }
-
-    private void OnBrowseVersionSelected(object? sender, GodotRelease release)
-    {
-        var dialog = new InstallDialog(_installer, _urlBuilder, _paths, _app!);
-        dialog.PresetVersion(release.Version);
-        _app!.Run(dialog);
-        var installed = dialog.Success;
-        dialog.Dispose();
-        if (installed)
-        {
-            _ = RefreshRegistryAsync(_app!);
-        }
-        RestoreBrowseFocusIfNeeded();
-    }
-
-    private void UpdateDetailsForSelection()
-    {
-        var selected = _installsList?.SelectedEntry;
-        _detailsView?.ShowEntry(selected);
-    }
-
-    private async Task LoadInstallsAsync(IApplication app)
-    {
-        try
-        {
-            var registry = await _registry.LoadAsync();
-            app.Invoke(() =>
-            {
-                _installsList?.SetInstalls(registry);
-                UpdateDetailsForSelection();
-                UpdateInfoBar(registry);
-            });
-        }
-        catch (Exception ex)
-        {
-            app.Invoke(() =>
-            {
-                MessageBox.ErrorQuery(app, "Error", $"Failed to load registry: {ex.Message}", "OK");
-            });
-        }
-    }
-
-    private async Task RefreshRegistryAsync(IApplication app)
-    {
-        await LoadInstallsAsync(app);
-    }
-
-    private async Task ActivateSelectedAsync(IApplication app)
-    {
-        var entry = _installsList?.SelectedEntry;
-        if (entry is null || entry.IsActive) return;
-
-        try
-        {
-            var registry = await _registry.LoadAsync();
-            var previous = registry.GetActive();
-
-            // Linux has no elevated hand-off: stop before anything is written when the target
-            // is global and not writable, exactly as ActivateCommand does. Switching away from
-            // an active global install proceeds; the shadow warning below reports its shim.
-            if (LinuxElevation.Check(_paths, entry.Scope, LinuxElevation.TuiArguments) is { } denied)
-            {
-                throw denied;
-            }
-
-            // Activating a global install -- or switching away from one -- writes
-            // machine-wide state. RemoveActiveAsync below clears GODOT_HOME with an
-            // EnvironmentVariableTarget.Machine write for a global entry, which throws
-            // SecurityException ("Requested registry access is not allowed") when this
-            // process is not elevated. Without this branch the TUI could activate a
-            // global install and then never activate anything again, because every
-            // later attempt threw before MarkActive could move the pointer off it.
-            if (ElevatedActivator.IsRequired(entry.Scope, previous?.Scope))
-            {
-                var elevated = await ElevatedActivator.RunAsync(entry.Id, createDesktopShortcut: false);
-                if (!elevated.Succeeded)
-                {
-                    app.Invoke(() => MessageBox.ErrorQuery(
-                        app,
-                        "Error",
-                        $"Activation failed: {elevated.Error}"
-                            + (elevated.Hint is null ? "" : $"\n{elevated.Hint}"),
-                        "OK"));
-                    return;
-                }
-
-                // The elevated child performed the activation and saved the registry.
-                await RefreshRegistryAsync(app);
-                app.Invoke(() =>
-                {
-                    MessageBox.Query(app, "Activated", $"Activated {entry.Version} ({entry.Edition})", "OK");
-                    SetStatus($"Activated {entry.Version}");
-                });
-                return;
-            }
-
-            if (previous is not null)
-            {
-                await _environment.RemoveActiveAsync(previous);
-            }
-
-            await _environment.ApplyActiveAsync(entry);
-            registry.MarkActive(entry.Id);
-            await _registry.SaveAsync(registry);
-
-            // A leftover machine-wide shim outranks this activation on PATH, so
-            // `godot` would keep launching the previous install with nothing on
-            // screen explaining why. Surfaced in the dialog rather than written to
-            // AnsiConsole, which Terminal.Gui owns while the TUI is running.
-            var shadowWarning = BuildShimShadowWarning(entry.Scope);
-
-            app.Invoke(() =>
-            {
-                MessageBox.Query(
-                    app,
-                    "Activated",
-                    $"Activated {entry.Version} ({entry.Edition})"
-                        + (shadowWarning is null ? "" : $"\n\n{shadowWarning}"),
-                    "OK");
-            });
-            await RefreshRegistryAsync(app);
-            app.Invoke(() => SetStatus($"Activated {entry.Version}"));
-        }
-        catch (Exception ex)
-        {
-            app.Invoke(() =>
-            {
-                MessageBox.ErrorQuery(app, "Error", TuiErrorPresentation.BuildErrorBody("Activation failed", ex), "OK");
-            });
-        }
-    }
-
-    /// <summary>
-    /// Null when nothing shadows the activation, otherwise the message to append to
-    /// the confirmation dialog. The check is <see cref="ShimShadowing.GetWarning"/>,
-    /// the same one the CLI runs; it is best-effort, so a probing failure shows no
-    /// warning rather than turning a committed activation into an error dialog.
-    /// </summary>
-    private string? BuildShimShadowWarning(InstallScope activatedScope) =>
-        ShimShadowing.GetWarning(_paths, activatedScope);
-
-    private async Task DeactivateAsync(IApplication app)
-    {
-        try
-        {
-            var registry = await _registry.LoadAsync();
-            var active = registry.GetActive();
-            if (active is null)
-            {
-                app.Invoke(() =>
-                {
-                    MessageBox.Query(app, "Info", "No active install to deactivate.", "OK");
-                });
-                return;
-            }
-
-            // Clearing GODOT_HOME for a global entry is a machine-scope write that
-            // throws SecurityException unelevated, so without this the TUI could not
-            // deactivate a global install at all -- the same hole the CLI had.
-            if (ElevatedDeactivator.IsRequired(active.Scope))
-            {
-                var elevated = await ElevatedDeactivator.RunAsync(active.Id);
-                if (!elevated.Succeeded)
-                {
-                    app.Invoke(() => MessageBox.ErrorQuery(
-                        app,
-                        "Error",
-                        $"Deactivate failed: {elevated.Error}"
-                            + (elevated.Hint is null ? "" : $"\n{elevated.Hint}"),
-                        "OK"));
-                    return;
-                }
-
-                await RefreshRegistryAsync(app);
-                app.Invoke(() =>
-                {
-                    MessageBox.Query(app, "Deactivated", $"Deactivated {active.Version} ({active.Edition})", "OK");
-                    SetStatus($"Deactivated {active.Version}");
-                });
-                return;
-            }
-
-            await _environment.RemoveActiveAsync(active);
-            registry.ClearActive();
-            await _registry.SaveAsync(registry);
-
-            // Same report as DeactivateCommand: on Linux an unprivileged deactivation of a
-            // global install proceeds but cannot delete the global shim.
-            var shimWarning = ShimShadowing.GetDeactivateWarning(_paths, active.Scope);
-
-            app.Invoke(() =>
-            {
-                MessageBox.Query(
-                    app,
-                    "Deactivated",
-                    $"Deactivated {active.Version} ({active.Edition})"
-                        + (shimWarning is null ? "" : $"\n\n{shimWarning}"),
-                    "OK");
-            });
-            await RefreshRegistryAsync(app);
-            app.Invoke(() => SetStatus($"Deactivated {active.Version}"));
-        }
-        catch (Exception ex)
-        {
-            app.Invoke(() =>
-            {
-                MessageBox.ErrorQuery(app, "Error", TuiErrorPresentation.BuildErrorBody("Deactivation failed", ex), "OK");
-            });
-        }
-    }
-
-    private async Task RemoveSelectedAsync(IApplication app)
-    {
-        var entry = _installsList?.SelectedEntry;
-        if (entry is null) return;
-
-        int? confirm = null;
-        app.Invoke(() =>
-        {
-            confirm = MessageBox.Query(
-                app,
-                "Remove Install",
-                $"Remove {entry.Version} ({entry.Edition})?\nFiles at: {entry.Path}",
-                "Remove (keep files)", "Remove + Delete files", "Cancel");
-        });
-
-        if (confirm is null or 2) return;
-        var deleteFiles = confirm == 1;
-
-        try
-        {
-            // Linux: before the files are deleted, exactly as RemoveCommand does.
-            if (LinuxElevation.CheckRemove(_paths, entry.Scope, entry.IsActive, LinuxElevation.TuiArguments) is { } denied)
-            {
-                throw denied;
-            }
-
-            // A global-scope removal writes the machine-wide registry and deletes
-            // files under %ProgramFiles%. Elevate for the whole operation instead of
-            // failing on the first write, which previously left the TUI user with a
-            // "re-run elevated" hint they could only act on by quitting the TUI.
-            if (ElevatedRemover.IsRequired(entry.Scope))
-            {
-                var elevated = await ElevatedRemover.RunAsync(entry.Id, deleteFiles);
-                if (!elevated.Succeeded)
-                {
-                    app.Invoke(() => MessageBox.ErrorQuery(
-                        app,
-                        "Error",
-                        $"Remove failed: {elevated.Error}"
-                            + (elevated.Hint is null ? "" : $"\n{elevated.Hint}"),
-                        "OK"));
-                    return;
-                }
-
-                await RefreshRegistryAsync(app);
-                app.Invoke(() =>
-                {
-                    MessageBox.Query(
-                        app,
-                        "Removed",
-                        TuiErrorPresentation.BuildRemovedBody(
-                            entry.Version, entry.Edition, entry.Path, elevated.Warning),
-                        "OK");
-                    SetStatus($"Removed {entry.Version}");
-                });
-                return;
-            }
-
-            var registry = await _registry.LoadAsync();
-
-            if (entry.IsActive)
-            {
-                await _environment.RemoveActiveAsync(entry);
-                registry.ClearActive();
-            }
-
-            string? deleteFailure = null;
-            if (deleteFiles && Directory.Exists(entry.Path))
-            {
-                try
-                {
-                    Directory.Delete(entry.Path, recursive: true);
-                }
-                catch (Exception ex)
-                {
-                    // Best-effort, exactly as RemoveCommand treats it. Letting this
-                    // throw aborts the removal before SaveAsync runs, and SaveAsync is
-                    // what raises the hinted GodmanException for a global-scope entry --
-                    // so throwing here replaces an actionable "re-run elevated" with a
-                    // bare access-denied and leaves the install still registered.
-                    deleteFailure = ex.Message;
-                }
-            }
-
-            registry.Installs.RemoveAll(x => x.Id == entry.Id);
-            await _registry.SaveAsync(registry);
-
-            // After the save, not before: if the registry write fails (a global entry without
-            // privileges), the entry stays registered and its launcher entry must stay with it.
-            _environment.Launcher.Delete(entry);
-
-            app.Invoke(() =>
-            {
-                MessageBox.Query(
-                    app,
-                    "Removed",
-                    TuiErrorPresentation.BuildRemovedBody(entry.Version, entry.Edition, entry.Path, deleteFailure),
-                    "OK");
-            });
-            await RefreshRegistryAsync(app);
-            app.Invoke(() => SetStatus($"Removed {entry.Version}"));
-        }
-        catch (Exception ex)
-        {
-            app.Invoke(() =>
-            {
-                MessageBox.ErrorQuery(app, "Error", TuiErrorPresentation.BuildErrorBody("Remove failed", ex), "OK");
-            });
-        }
-    }
-
-    private void ShowInstallDialog(IApplication app)
-    {
-        var dialog = new InstallDialog(_installer, _urlBuilder, _paths, app);
-        app.Run(dialog);
-        var installed = dialog.Success;
-        dialog.Dispose();
-        if (installed)
-        {
-            _ = RefreshRegistryAsync(app);
-            SetStatus("Install complete");
-        }
-        RestoreBrowseFocusIfNeeded();
-    }
-
-    private void ShowDoctorDialog(IApplication app)
-    {
-        var dialog = new DoctorDialog(_registry, _environment, _paths, app);
-        app.Run(dialog);
-        dialog.Dispose();
-        RestoreBrowseFocusIfNeeded();
-    }
-
-    private void ShowHelpOverlay(IApplication app)
-    {
-        var overlay = new HelpOverlay();
-        app.Run(overlay);
-        overlay.Dispose();
-    }
-
-    private static string GetGodmanVersion()
-    {
-        return typeof(TuiApp).Assembly
-            .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()
-            ?.InformationalVersion ?? "?";
-    }
-
-    private static string BuildInfoText(InstallRegistry? registry)
-    {
-        var version = GetGodmanVersion();
-        var active = registry?.GetActive();
-        var activeText = active is not null
-            ? $"{active.Version} ({(active.Edition == InstallEdition.DotNet ? ".NET" : "Std")})"
-            : "None";
-        var count = registry?.Installs.Count ?? 0;
-        return $"godman v{version} │ Active: {activeText} │ {count} installed";
-    }
-
-    private void SetStatus(string message, int durationMs = 3000)
-    {
-        if (_statusMessage is null || _app is null) return;
-
-        var token = Interlocked.Increment(ref _statusClearToken);
-        _statusMessage.Text = message;
-
+        _model.StartLoadingReleases();
+        // Not through the gate: fetching does not touch the registry and must not hold up an action.
         _ = Task.Run(async () =>
         {
-            await Task.Delay(durationMs);
-            if (Volatile.Read(ref _statusClearToken) == token)
+            try
             {
-                _app.Invoke(() => _statusMessage.Text = "");
+                var releases = await _fetcher.FetchReleasesAsync(skipCache);
+                Ui(() =>
+                {
+                    _model.SetReleases(releases);
+                    if (skipCache)
+                    {
+                        _model.AddLog("Fetched the version list");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                Ui(() =>
+                {
+                    _model.FailReleases(ex.Message);
+                    _model.AddLog("Could not fetch the version list", Tone.Bad);
+                });
             }
         });
     }
 
-    private void UpdateInfoBar(InstallRegistry? registry)
+    private async Task ActivateAsync(InstallEntry selected)
     {
-        if (_infoLabel is null) return;
-        var text = BuildInfoText(registry);
-        _infoLabel.Text = text;
-        _infoLabel.X = Pos.AnchorEnd(text.Length + 1);
+        var registry = await _registry.LoadAsync();
+        // A removal may have been queued ahead of this.
+        if (registry.Installs.FirstOrDefault(x => x.Id == selected.Id) is not { } entry)
+        {
+            return;
+        }
+
+        var previous = registry.GetActive();
+
+        // Linux has no elevated hand-off: stop before anything is written when the target
+        // is global and not writable, exactly as ActivateCommand does. Switching away from
+        // an active global install proceeds; the shadow warning below reports its shim.
+        if (LinuxElevation.Check(_paths, entry.Scope, LinuxElevation.TuiArguments) is { } denied)
+        {
+            throw denied;
+        }
+
+        // Activating a global install -- or switching away from one -- writes machine-wide
+        // state, which throws from a process that is not elevated.
+        if (ElevatedActivator.IsRequired(entry.Scope, previous?.Scope))
+        {
+            var elevated = await ElevatedActivator.RunAsync(entry.Id, createDesktopShortcut: false);
+            if (!elevated.Succeeded)
+            {
+                Fail("Activation failed", elevated);
+                return;
+            }
+
+            // The elevated child performed the activation and saved the registry.
+            Done($"Activated {TuiText.Name(entry)}");
+            return;
+        }
+
+        if (previous is not null && previous.Id != entry.Id)
+        {
+            await _environment.RemoveActiveAsync(previous);
+        }
+
+        await _environment.ApplyActiveAsync(entry);
+        registry.MarkActive(entry.Id);
+        await _registry.SaveAsync(registry);
+
+        // A leftover machine-wide shim outranks this activation on PATH, so `godot` would keep
+        // launching the previous install with nothing on screen explaining why.
+        Done($"Activated {TuiText.Name(entry)}", ShimShadowing.GetWarning(_paths, entry.Scope));
+    }
+
+    private async Task DeactivateAsync()
+    {
+        var registry = await _registry.LoadAsync();
+        if (registry.GetActive() is not { } active)
+        {
+            Done("No version is active");
+            return;
+        }
+
+        // Clearing GODOT_HOME for a global entry is a machine-scope write, as above.
+        if (ElevatedDeactivator.IsRequired(active.Scope))
+        {
+            var elevated = await ElevatedDeactivator.RunAsync(active.Id);
+            if (!elevated.Succeeded)
+            {
+                Fail("Deactivation failed", elevated);
+                return;
+            }
+
+            Done($"Deactivated {TuiText.Name(active)}");
+            return;
+        }
+
+        await _environment.RemoveActiveAsync(active);
+        registry.ClearActive();
+        await _registry.SaveAsync(registry);
+
+        // Same report as DeactivateCommand: on Linux an unprivileged deactivation of a
+        // global install proceeds but cannot delete the global shim.
+        Done($"Deactivated {TuiText.Name(active)}", ShimShadowing.GetDeactivateWarning(_paths, active.Scope));
+    }
+
+    private async Task RemoveAsync(InstallEntry selected, bool deleteFiles)
+    {
+        var registry = await _registry.LoadAsync();
+        if (registry.Installs.FirstOrDefault(x => x.Id == selected.Id) is not { } entry)
+        {
+            return;
+        }
+
+        var active = registry.ActiveId == entry.Id;
+
+        // Linux: before the files are deleted, exactly as RemoveCommand does.
+        if (LinuxElevation.CheckRemove(_paths, entry.Scope, active, LinuxElevation.TuiArguments) is { } denied)
+        {
+            throw denied;
+        }
+
+        // A global removal writes the machine-wide registry and deletes files under
+        // %ProgramFiles%, so the whole operation is elevated.
+        if (ElevatedRemover.IsRequired(entry.Scope))
+        {
+            var elevated = await ElevatedRemover.RunAsync(entry.Id, deleteFiles);
+            if (!elevated.Succeeded)
+            {
+                Fail("Remove failed", elevated);
+                return;
+            }
+
+            Done($"Removed {TuiText.Name(entry)}", elevated.Warning is null ? null
+                : TuiErrorPresentation.BuildRemovedBody(entry.Version, entry.Edition, entry.Path, elevated.Warning));
+            return;
+        }
+
+        if (active)
+        {
+            await _environment.RemoveActiveAsync(entry);
+            registry.ClearActive();
+        }
+
+        string? deleteFailure = null;
+        if (deleteFiles && Directory.Exists(entry.Path))
+        {
+            try
+            {
+                Directory.Delete(entry.Path, recursive: true);
+            }
+            catch (Exception ex)
+            {
+                // Best-effort, exactly as RemoveCommand treats it. Letting this throw would
+                // abort before SaveAsync, whose failure is the one that carries a hint.
+                deleteFailure = ex.Message;
+            }
+        }
+
+        registry.Installs.RemoveAll(x => x.Id == entry.Id);
+        await _registry.SaveAsync(registry);
+
+        // After the save: if the registry write fails, the entry stays registered and its
+        // launcher entry must stay with it.
+        _environment.Launcher.Delete(entry);
+
+        Done($"Removed {TuiText.Name(entry)}", deleteFailure is null ? null
+            : TuiErrorPresentation.BuildRemovedBody(entry.Version, entry.Edition, entry.Path, deleteFailure));
+    }
+
+    private void Install(InstallChoice choice)
+    {
+        if (_model.Installing is not null)
+        {
+            _model.Queue.Add(choice);
+            _model.AddLog($"{choice.Name} waits for the running install", Tone.Dim);
+            return;
+        }
+
+        _model.StartInstall(choice);
+        var cancellation = new CancellationTokenSource();
+        _installCancellation = cancellation;
+        Run(async () =>
+        {
+            await _gate.WaitAsync();
+            try
+            {
+                await InstallAsync(choice, cancellation.Token);
+            }
+            catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+            {
+                // Not a failure. The partial download stays in the cache so a retry resumes it.
+                Ui(() => _model.AddLog($"Cancelled {choice.Name}", Tone.Dim));
+            }
+            catch (Exception ex)
+            {
+                Ui(() => ShowError($"Installing {choice.Name} failed", ex));
+            }
+            finally
+            {
+                Reload();
+                _gate.Release();
+                Ui(() =>
+                {
+                    _model.EndInstall();
+                    _installCancellation = null;
+                    cancellation.Dispose();
+                    if (_model.Queue.Count > 0)
+                    {
+                        var next = _model.Queue[0];
+                        _model.Queue.RemoveAt(0);
+                        Install(next);
+                    }
+                });
+            }
+        });
+    }
+
+    private async Task InstallAsync(InstallChoice choice, CancellationToken cancellationToken)
+    {
+        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        if (!_urlBuilder.TryBuildUri(choice.Version, choice.Edition, platform, out var uri, out var error))
+        {
+            throw new InvalidOperationException($"Could not build the download address: {error}");
+        }
+
+        var request = new InstallRequest(
+            choice.Version, choice.Edition, platform, choice.Scope,
+            uri, null, null,
+            Activate: choice.Activate, Force: false,
+            Checksums: new ChecksumSource(choice.Version),
+            CreateLauncherEntry: choice.LauncherEntry);
+
+        // Same Linux pre-check as InstallCommand, before anything is downloaded. Only the
+        // target scope counts: switching away from an active global install is not stopped,
+        // the shadow warning below reports it.
+        if (LinuxElevation.Check(_paths, choice.Scope, LinuxElevation.TuiArguments) is { } denied)
+        {
+            throw denied;
+        }
+
+        // Same plan InstallCommand asks for: a user install over an active global one installs
+        // unactivated here and hands the activation to the elevated child.
+        var activation = await _installer.PlanActivationAsync(request, cancellationToken);
+        var status = ChecksumStatus.NotApplicable;
+        string? reason = null;
+        var shown = -1;
+        var result = await _installer.InstallWithElevationAsync(
+            activation.Request,
+            percent =>
+            {
+                // Called for every block of the download; redraw only when the number changes.
+                if ((int)percent != shown)
+                {
+                    shown = (int)percent;
+                    Ui(() => _model.ReportInstall(percent));
+                }
+            },
+            cancellationToken,
+            onVerified: (s, r) => (status, reason) = (s, r));
+        var separate = await _installer.CompleteActivationAsync(activation, result);
+
+        // NotApplicable is not an error: many releases publish no checksums. Only an attempt
+        // that was made and did not succeed is worth telling the user about.
+        var unverified = status == ChecksumStatus.Unverified;
+        var message = InstallProgressPresentation.BuildCompletionMessage(choice.Version, choice.Edition, unverified, reason);
+        var (title, body, failed) = InstallProgressPresentation.BuildCompletionDialog(message, separate);
+
+        // Not after the elevated split: that child could remove the global shim itself.
+        var shadow = activation.ActivatedInProcess ? ShimShadowing.GetWarning(_paths, choice.Scope) : null;
+        Ui(() =>
+        {
+            _model.AddLog($"Installed {choice.Name}"
+                + (status == ChecksumStatus.Verified ? ", checksum verified" : "")
+                + (failed ? ", but not activated" : choice.Activate ? " and activated it" : ""), failed ? Tone.Warn : Tone.Text);
+            if (failed || unverified || shadow is not null)
+            {
+                _model.Show(new MessagePopup(failed ? title : "Done, but check this",
+                    shadow is null ? body : $"{body}\n\n{shadow}", failed ? Tone.Bad : Tone.Warn));
+            }
+        });
     }
 }

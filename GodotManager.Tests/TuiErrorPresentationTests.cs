@@ -9,7 +9,7 @@ namespace GodotManager.Tests;
 /// <summary>
 /// Covers TuiApp's activate/deactivate/remove error-dialog formatting via the
 /// standalone TuiErrorPresentation type (GodotManager/Tui/TuiErrorPresentation.cs)
-/// rather than TuiApp itself -- see InstallDialogTests for why: touching a type
+/// rather than TuiApp itself -- see InstallProgressPresentationTests for why: touching a type
 /// that carries Terminal.Gui field types trips a module initializer that throws
 /// under the xunit test host in this environment.
 /// </summary>
