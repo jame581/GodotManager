@@ -152,6 +152,9 @@ Detect Godot Engine installations managed by Steam and integrate them into godma
 
 ## Phase 4 — TUI Rework (Lazygit-Style) ✅ COMPLETE
 
+> The views below were replaced in January 2027 by always-visible panels, see
+> `superpowers/specs/2027-01-02-tui-panels-design.md`.
+
 Replaced the Spectre.Console menu-driven TUI with a persistent two-panel Terminal.Gui v2 interface.
 
 ### Implementation
@@ -241,9 +244,9 @@ Replaced the Spectre.Console menu-driven TUI with a persistent two-panel Termina
   the `GODMAN_*` overrides the rest of the suite isolates with: UAC children are
   created with a fresh environment block, so an isolated run would install to the
   temp target while registering in the real `%ProgramFiles%`.
-- **Still not covered**: the TUI's unverified-checksum banner (`InstallDialog.cs`).
+- **Still not covered**: the TUI's unverified-checksum popup (`TuiApp.cs`).
   Terminal.Gui's module initializer throws under the xunit test host, so only the
-  pure formatting helpers are unit tested; rendering the banner needs an induced
+  pure formatting helpers are unit tested; showing the popup needs an induced
   sums-fetch failure. Shipping as a known gap.
 
 ## Phase 7b — Elevation parity, found by Windows verification ✅ COMPLETE
@@ -412,7 +415,7 @@ regression from 1.3.0. User-facing notes: `GodotManager/docs/release-notes/1.4.1
   entry is the active one (sudo resets HOME, so the elevated remove would not deactivate
   it). CLI and TUI call the same method; the hint-less pre-1.4.0-root refusal is left alone.
 - [#4](https://github.com/jame581/GodotManager/issues/4) — `InstallerService.PlanActivationAsync`
-  / `CompleteActivationAsync` back both `InstallCommand` and `InstallDialog` (predicate,
+  / `CompleteActivationAsync` back both `InstallCommand` and `TuiApp` (predicate,
   request split, elevated launch). Two calls rather than one `InstallAndActivate`, because
   the CLI announces the UAC prompt between them after its live progress display has
   cleared. `CompleteActivationAsync` takes no cancellation token on purpose.

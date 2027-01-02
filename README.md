@@ -27,21 +27,21 @@ godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage
 
 ## Screenshots
 
-The interactive TUI (`godman tui`) — installs on the left, details for the selected one on the right, with the active install marked and the per-install actions listed underneath.
+The interactive TUI (`godman tui`) keeps your installs, the versions you can download and a health check on screen together. Details of the selected item are on the right, with a log of what happened below. The bottom line always lists the keys that work.
 
 ![godman TUI main view](Screenshots/tui-default.png)
 
-`F1` opens **Browse Versions**, which lists what is available upstream. Filter as you type, or tick *Stable only* to hide pre-releases.
+Press `2` for the available versions and `/` to filter them. If a version is not in the list, type it in full to install it anyway.
 
-![godman TUI browsing available Godot versions](Screenshots/tui-browse-version.png)
+![godman TUI with available versions filtered](Screenshots/tui-browse-version.png)
 
-`F2` opens the **Install** dialog: pick a version, Standard or .NET, and user or global scope. On Windows, choosing Global raises a UAC prompt when you confirm.
+`Enter` opens the install form: Standard or .NET, for you or for everyone. On Windows, installing for everyone raises a UAC prompt. The download runs in the log while you keep browsing.
 
-![godman TUI install dialog](Screenshots/tui-install-dialog.png)
+![godman TUI install form](Screenshots/tui-install-dialog.png)
 
-`?` shows the keyboard shortcuts.
+`?` shows all keys.
 
-![godman TUI keyboard shortcuts overlay](Screenshots/tui-help.png)
+![godman TUI key list](Screenshots/tui-help.png)
 
 ## Quickstart
 
