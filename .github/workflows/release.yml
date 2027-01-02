@@ -79,6 +79,12 @@ jobs:
           assetName="${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}"
           tar -czf "${assetName}.tar.gz" -C publish .
 
+      - name: Package (.deb and .rpm for Linux)
+        if: matrix.rid == 'linux-x64'
+        uses: ./.github/actions/package-linux
+        with:
+          version: ${{ env.VERSION }}
+
       - name: Generate checksums
         shell: pwsh
         run: |
@@ -123,6 +129,7 @@ jobs:
             ${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}.zip.sha256
             ${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}.tar.gz
             ${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}.tar.gz.sha256
+            packages/*
 
       - name: Upload Winget metadata
         if: matrix.asset == 'windows-x64'
@@ -161,6 +168,8 @@ jobs:
           files: |
             dist/**/*.zip
             dist/**/*.tar.gz
+            dist/**/*.deb
+            dist/**/*.rpm
             dist/**/*.sha256
             ${{ env.WINGET_FILES }}
             godman-version.txt
