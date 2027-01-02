@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# godman installer for Linux
+# godman installer for Linux and macOS
 # Usage: curl -fsSL https://raw.githubusercontent.com/jame581/GodotManager/main/install.sh | bash
 
 REPO="jame581/GodotManager"
@@ -11,11 +11,13 @@ BINARY_NAME="godman"
 info()  { printf '\033[1;34m%s\033[0m\n' "$*"; }
 error() { printf '\033[1;31mError: %s\033[0m\n' "$*" >&2; exit 1; }
 
-# Detect architecture
-ARCH=$(uname -m)
-case "$ARCH" in
-  x86_64) RID="linux-x64" ;;
-  *)      error "Unsupported architecture: $ARCH. Only x86_64 is supported." ;;
+# Detect system and architecture
+case "$(uname -s) $(uname -m)" in
+  "Linux x86_64")  RID="linux-x64" ;;
+  "Darwin arm64")  RID="macos-arm64" ;;
+  # A shell running under Rosetta claims to be x86_64.
+  "Darwin x86_64") [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ] && RID="macos-arm64" || RID="macos-x64" ;;
+  *)               error "Unsupported system: $(uname -s) $(uname -m). godman needs Linux on x86_64, or macOS." ;;
 esac
 
 # Get latest release tag
@@ -37,7 +39,8 @@ TEMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TEMP_DIR"' EXIT
 
 info "Downloading $DOWNLOAD_URL..."
-curl -fsSL -o "$TEMP_DIR/$ASSET_NAME" "$DOWNLOAD_URL"
+curl -fsSL -o "$TEMP_DIR/$ASSET_NAME" "$DOWNLOAD_URL" \
+  || error "Could not download $ASSET_NAME. Release $LATEST may have no build for this system."
 
 info "Extracting..."
 mkdir -p "$TEMP_DIR/extract"
@@ -97,6 +100,8 @@ if [ -d "$INSTALL_DIR/$BINARY_NAME" ]; then
   fi
 fi
 
+# Removed first: macOS kills a program whose file was overwritten in place.
+rm -f "$INSTALL_DIR/$BINARY_NAME"
 cp "$BINARY" "$INSTALL_DIR/$BINARY_NAME"
 chmod +x "$INSTALL_DIR/$BINARY_NAME"
 
@@ -111,7 +116,9 @@ if ! echo "$PATH" | tr ':' '\n' | grep -qx "$INSTALL_DIR"; then
   if [ -n "${ZSH_VERSION:-}" ] || [ "$(basename "${SHELL:-}")" = "zsh" ]; then
     SHELL_RC="$HOME/.zshrc"
   elif [ -n "${BASH_VERSION:-}" ] || [ "$(basename "${SHELL:-}")" = "bash" ]; then
+    # Terminal on macOS opens login shells, which skip .bashrc.
     SHELL_RC="$HOME/.bashrc"
+    [ "$(uname -s)" = Darwin ] && SHELL_RC="$HOME/.bash_profile"
   fi
 
   if [ -n "$SHELL_RC" ]; then

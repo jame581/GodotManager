@@ -178,7 +178,7 @@ public sealed class UpdateCheckerTests : IDisposable
     [InlineData(null, true, null)]
     public void Linux_RunsTheInstallScriptForTheSameFolder(string? path, bool writable, string? expected)
     {
-        var command = UpdateCommand.ForLinux(path, "/home/a", _ => writable);
+        var command = UpdateCommand.ForUnix(path, "/home/a", _ => writable);
         Assert.Equal(expected is null, command.IsLink);
         if (expected is not null)
         {

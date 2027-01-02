@@ -11,7 +11,16 @@ public enum InstallEdition
 public enum InstallPlatform
 {
     Windows,
-    Linux
+    Linux,
+    MacOS
+}
+
+internal static class HostPlatform
+{
+    public static InstallPlatform Current { get; } =
+        OperatingSystem.IsWindows() ? InstallPlatform.Windows
+        : OperatingSystem.IsMacOS() ? InstallPlatform.MacOS
+        : InstallPlatform.Linux;
 }
 
 public enum InstallScope
@@ -51,7 +60,8 @@ internal sealed class InstallEntry
     public bool? LauncherEntry { get; set; }
 
     /// <summary>
-    /// Windows only: the file name of this install's Start Menu shortcut, recorded when the
+    /// Windows and macOS: the file name of this install's Start Menu shortcut (on macOS its
+    /// app in the Applications folder), recorded when the
     /// plain <c>Godot {version} ({edition}).lnk</c> was already held by another install in the
     /// scope (two installs of one version and edition at different <c>--path</c>s), so the
     /// second one no longer overwrites the first's shortcut and removing one no longer deletes

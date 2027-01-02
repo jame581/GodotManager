@@ -27,7 +27,12 @@ godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage
 
 **Building from source** requires:
 * [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download)
-* Only for `dotnet publish`, which compiles to native code: `clang` and the zlib headers on Linux, or Visual Studio's "Desktop development with C++" on Windows ([details](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites)). It builds for the operating system it runs on.
+* Only for `dotnet publish`, which compiles to native code: `clang` and the zlib headers on Linux, Xcode's command line tools on macOS, or Visual Studio's "Desktop development with C++" on Windows ([details](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites)). It builds for the operating system it runs on.
+
+### macOS: not released yet
+
+macOS support is in the source code but in no release so far: 1.4.1 and older have no Mac
+download. The macOS notes below describe the coming one, which needs macOS 14 or newer.
 
 ## Screenshots
 
@@ -90,6 +95,19 @@ chmod +x ~/.local/bin/godman
 > ```
 > The RPM package installs to `/usr/bin/godman`, which is on every `secure_path`, so it
 > is unaffected either way.
+
+### Install on macOS (from the next release)
+```bash
+curl -fsSL https://raw.githubusercontent.com/jame581/GodotManager/main/install.sh | bash
+```
+It picks the build for Apple silicon or Intel and adds `~/.local/bin` to your PATH, where the
+`godot` command goes as well.
+
+> **Use the install script rather than a browser.** godman is not signed with an Apple
+> developer certificate. macOS blocks such programs only when a browser downloaded them: you
+> would see that Apple could not verify `godman`. If you did download it that way, run
+> `xattr -d com.apple.quarantine godman` in its folder, or allow it under System Settings,
+> Privacy & Security. The Godot builds that godman installs are signed by the Godot project.
 
 ### Usage example
 ```bash
@@ -155,12 +173,12 @@ check.
   release, and that number is the only thing the author sees. Like any website, GitHub
   itself sees your IP address.
 - **Turn it off**: set the environment variable `GODMAN_NO_UPDATE_CHECK=1`. On Windows run
-  `setx GODMAN_NO_UPDATE_CHECK 1` and open a new terminal; on Linux add
+  `setx GODMAN_NO_UPDATE_CHECK 1` and open a new terminal; on Linux and macOS add
   `export GODMAN_NO_UPDATE_CHECK=1` to your shell's startup file. It is also off when `CI`
   is set.
 - **Offline**: nothing happens, and godman tries again the next day.
 - **The command** depends on how you installed godman: `winget upgrade` for WinGet, the
-  install script on Linux, and a link to the download page for anything else. Quit godman
+  install script on Linux and macOS, and a link to the download page for anything else. Quit godman
   before you run it. A new version can take a while to reach WinGet.
 
 ## Paths
@@ -189,6 +207,17 @@ location, so `list`, `doctor` and the TUI keep showing your global installs, and
 `clean` removes them from there too. Run `godman doctor` to check whether anything was
 left behind.
 
+### macOS
+Config, installs and shims are where they are on Linux. Only the launcher entries differ:
+- **User launcher entries**: `~/Applications/godman/Godot <version> (<edition>).app`
+- **Global launcher entries**: `/Applications/godman/Godot <version> (<edition>).app`
+
+Each entry is a clone of the installed Godot app, so Spotlight finds it. Finder shows the full
+size for both, but on an APFS disk they share the same storage.
+
+`sudo godman` works on root's own settings, as on Linux, although `sudo` on macOS keeps your
+home folder.
+
 ### Windows
 - **Config**: `%APPDATA%\godman\`
 - **Download cache**: `%APPDATA%\godman\downloads\`
@@ -216,11 +245,11 @@ dotnet test -v detailed
 **Test Coverage**:
 - Unit tests for path resolution and configuration
 - Integration tests for download/install flows with mocked HTTP
-- Cross-platform validation (Windows/Linux)
+- Cross-platform validation (Windows/Linux/macOS)
 - Isolated test environments with temporary directories
 - The published binary, run from outside: see below
 
-**Testing the published app** (`GodotManager.AppTests`, not part of the solution):
+**Testing the published app** (`GodotManager.AppTests`, not part of the solution; use `osx-arm64` or `win-x64` elsewhere):
 ```bash
 dotnet publish GodotManager/GodotManager.csproj -c Release -r linux-x64 -o publish
 GODMAN_BIN="$PWD/publish/godman" dotnet test GodotManager.AppTests
@@ -232,7 +261,7 @@ the machine tests on every pull request, and everything weekly and before a rele
 
 ## Notes
 - **Anything touching a global-scope install requires elevated privileges**, because it writes machine-wide state — the shared install root, the machine-wide registry, system environment variables, and the shared shim.
-  - **Linux**: run the command with `sudo` — by full path if godman lives in `~/.local/bin`, since `sudo` will not find it there. A global `install`, `activate`, `remove` or `clean` you can't write stops before changing anything and prints the exact `sudo` command to run. What counts is whether the global locations are writable, not whether you're root, so a `GODMAN_GLOBAL_ROOT` you own needs no sudo. Switching away from or deactivating a global install proceeds without sudo, because sudo would act on root's registry rather than yours. If the global `godot` shim couldn't be removed, godman names the file.
+  - **Linux and macOS**: run the command with `sudo` — by full path if godman lives in `~/.local/bin`, since `sudo` will not find it there. A global `install`, `activate`, `remove` or `clean` you can't write stops before changing anything and prints the exact `sudo` command to run. What counts is whether the global locations are writable, not whether you're root, so a `GODMAN_GLOBAL_ROOT` you own needs no sudo. Switching away from or deactivating a global install proceeds without sudo, because sudo would act on root's registry rather than yours. If the global `godot` shim couldn't be removed, godman names the file.
   - **Windows**: a UAC prompt appears automatically. This covers `install`, `activate`, `deactivate`, `remove`, and `clean`, from both the CLI and the TUI — you never need to quit and relaunch from an elevated shell.
   - On Windows, `activate` needs elevation when the install you are switching *away from* is global, even if the one you are switching to is not; deactivating a global install has to clear machine-wide state either way.
 - Global scope sets system-wide environment variables and shims accessible to all users.
@@ -261,6 +290,7 @@ the machine tests on every pull request, and everything weekly and before a rele
   value counts as unset; a relative one is never migrated or created. On Windows it stands in for
   `%ProgramFiles%`, as it always has; since 1.4.1 a legacy `<prefix>\GodotManager` under it is moved to
   `<prefix>\godman` on the first run, as the one under the default `%ProgramFiles%` always was.
+- **macOS downloads**: `--platform macos` takes the build for the processor godman runs on, or the universal one for Godot before 4.8. Versions before 3.3 have no automatic address; use `--url`.
 - **Windows environment variables**: After activation, `GODOT_HOME` is set in the registry and current process. New terminal sessions will automatically load it; existing sessions can verify with `doctor` command.
 - **Windows PATH**: The shim directory is automatically added to your PATH during activation. Restart your terminal after activation to use the `godot` command.
 - **Troubleshooting**: If something seems off after install/activate, run the command again with `--verbose` (`-V`) to see diagnostic warnings for any best-effort operations that failed silently.

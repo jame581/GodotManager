@@ -17,8 +17,12 @@ public class LauncherServiceTests : IDisposable
     {
         var folder = dirName ?? $"Godot_v{version}-stable_linux.x86_64";
         var path = Path.Combine(_fixture.TempRoot, "installs", folder);
-        Directory.CreateDirectory(path);
-        File.WriteAllText(Path.Combine(path, folder), "fake binary");
+        InstallEntryFactory.CreateDirectory(path);
+        if (!OperatingSystem.IsMacOS())
+        {
+            File.WriteAllText(Path.Combine(path, folder), "fake binary");
+        }
+
         return InstallEntryFactory.Create(version: version, scope: scope, path: path);
     }
 
@@ -67,7 +71,7 @@ public class LauncherServiceTests : IDisposable
     [Fact]
     public void Create_Linux_WritesDesktopFileAndIcon()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsLinux()) return;
         var entry = MakeInstalledEntry();
 
         _fixture.Launcher.Create(entry);
@@ -88,6 +92,7 @@ public class LauncherServiceTests : IDisposable
         if (OperatingSystem.IsWindows()) return;
         var a = MakeInstalledEntry(dirName: "a");
         var b = MakeInstalledEntry(dirName: "b");
+        b.LauncherFileName = LauncherService.ChooseEntryFileName(b, [a, b]);
 
         _fixture.Launcher.Create(a);
         _fixture.Launcher.Create(b);
@@ -98,9 +103,31 @@ public class LauncherServiceTests : IDisposable
     }
 
     [Fact]
+    public void MacEntries_AreCompleteAppsAndGoWithTheirFolder()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var entry = MakeInstalledEntry();
+        var broken = MakeInstalledEntry("4.6.0");
+        Directory.Delete(Path.Combine(broken.Path, "Godot.app"), recursive: true);
+
+        _fixture.Launcher.Create(entry);
+        _fixture.Launcher.Create(entry);
+        _fixture.Launcher.Create(broken);
+
+        var folder = _fixture.Paths.GetLauncherDirectory(InstallScope.User);
+        var app = Assert.Single(Directory.GetFileSystemEntries(folder));
+        Assert.Equal("Godot 4.7.2 (Standard).app", Path.GetFileName(app));
+        Assert.Equal("fake binary", File.ReadAllText(Path.Combine(app, "Contents", "MacOS", "Godot")));
+
+        Assert.Equal([folder], _fixture.Launcher.DeleteAll(InstallScope.User, [entry]));
+        Assert.False(Directory.Exists(folder));
+        Assert.True(Directory.Exists(Path.Combine(entry.Path, "Godot.app")));
+    }
+
+    [Fact]
     public void DeleteAll_Linux_RemovesOnlyGodmanEntriesAndTheIcon()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsLinux()) return;
         var entry = MakeInstalledEntry();
         _fixture.Launcher.Create(entry);
         var dir = _fixture.Paths.GetLauncherDirectory(InstallScope.User);
@@ -124,7 +151,7 @@ public class LauncherServiceTests : IDisposable
 
         Assert.Null(ex);
     }
-    // --- Windows Start Menu names: a second install of one version and edition (1.4.1) ---
+    // --- Windows and macOS entry names: a second install of one version and edition (1.4.1) ---
 
     private static InstallEntry Windowed(
         string version = "4.5.1", InstallScope scope = InstallScope.User, bool? launcher = true, string? fileName = null)
@@ -136,44 +163,44 @@ public class LauncherServiceTests : IDisposable
     }
 
     [Fact]
-    public void ChooseStartMenuFileName_WithNoSibling_KeepsThePlainName()
+    public void ChooseEntryFileName_WithNoSibling_KeepsThePlainName()
     {
         var entry = Windowed();
 
-        Assert.Null(LauncherService.ChooseStartMenuFileName(entry, [entry]));
-        Assert.Equal("Godot 4.5.1 (Standard).lnk", LauncherService.StartMenuFileName(entry));
+        Assert.Null(LauncherService.ChooseEntryFileName(entry, [entry]));
+        Assert.Equal($"Godot 4.5.1 (Standard){LauncherService.EntryExtension}", LauncherService.EntryFileName(entry));
     }
 
     [Fact]
-    public void ChooseStartMenuFileName_WhenASiblingHoldsThePlainName_TakesASuffixedOne()
+    public void ChooseEntryFileName_WhenASiblingHoldsThePlainName_TakesASuffixedOne()
     {
         // Two installs of one version and edition at different --paths used to share one file:
         // the second overwrote the first's shortcut, and removing either deleted both.
         var first = Windowed();
         var second = Windowed();
 
-        var name = LauncherService.ChooseStartMenuFileName(second, [first, second]);
+        var name = LauncherService.ChooseEntryFileName(second, [first, second]);
 
-        Assert.Equal($"Godot 4.5.1 (Standard) ({second.Id.ToString("N")[..8]}).lnk", name);
+        Assert.Equal($"Godot 4.5.1 (Standard) ({second.Id.ToString("N")[..8]}){LauncherService.EntryExtension}", name);
         second.LauncherFileName = name;
         Assert.NotEqual(
-            LauncherService.StartMenuFileName(first), LauncherService.StartMenuFileName(second));
+            LauncherService.EntryFileName(first), LauncherService.EntryFileName(second));
     }
 
     [Theory]
     [InlineData("4.4.0", InstallScope.User, true)]    // another version: a different name
     [InlineData("4.5.1", InstallScope.Global, true)]  // another scope: a different directory
     [InlineData("4.5.1", InstallScope.User, false)]   // --no-shortcut: it holds no file and never will
-    public void ChooseStartMenuFileName_IgnoresSiblingsThatDoNotHoldThePlainName(string version, InstallScope scope, bool? launcher)
+    public void ChooseEntryFileName_IgnoresSiblingsThatDoNotHoldThePlainName(string version, InstallScope scope, bool? launcher)
     {
         var sibling = Windowed(version, scope, launcher);
         var entry = Windowed();
 
-        Assert.Null(LauncherService.ChooseStartMenuFileName(entry, [sibling, entry]));
+        Assert.Null(LauncherService.ChooseEntryFileName(entry, [sibling, entry]));
     }
 
     [Fact]
-    public void ChooseStartMenuFileName_TreatsAPre140SiblingAsHoldingThePlainName()
+    public void ChooseEntryFileName_TreatsAPre140SiblingAsHoldingThePlainName()
     {
         // A pre-1.4.0 install has no shortcut file yet, but `activate` backfills it at the
         // plain name. If the new install also took the plain name, that backfill would
@@ -181,16 +208,16 @@ public class LauncherServiceTests : IDisposable
         var pre140 = Windowed(launcher: null);
         var entry = Windowed();
 
-        Assert.NotNull(LauncherService.ChooseStartMenuFileName(entry, [pre140, entry]));
+        Assert.NotNull(LauncherService.ChooseEntryFileName(entry, [pre140, entry]));
     }
 
     [Fact]
-    public void ChooseStartMenuFileName_IgnoresASiblingThatAlreadyRecordedASuffixedName()
+    public void ChooseEntryFileName_IgnoresASiblingThatAlreadyRecordedASuffixedName()
     {
         var suffixed = Windowed(fileName: "Godot 4.5.1 (Standard) (deadbeef).lnk");
         var entry = Windowed();
 
-        Assert.Null(LauncherService.ChooseStartMenuFileName(entry, [suffixed, entry]));
+        Assert.Null(LauncherService.ChooseEntryFileName(entry, [suffixed, entry]));
     }
 
     [Fact]
@@ -208,7 +235,7 @@ public class LauncherServiceTests : IDisposable
         var older = System.Text.Json.JsonSerializer.Deserialize<InstallEntry>(
             "{\"Version\":\"4.5.1\",\"Edition\":0,\"Scope\":0}")!;
         Assert.Null(older.LauncherFileName);
-        Assert.Equal("Godot 4.5.1 (Standard).lnk", LauncherService.StartMenuFileName(older));
+        Assert.Equal($"Godot 4.5.1 (Standard){LauncherService.EntryExtension}", LauncherService.EntryFileName(older));
     }
     [Fact]
     public void Delete_AnEntryThatOptedOutOfALauncher_LeavesTheFileAtItsResolvedPathAlone()

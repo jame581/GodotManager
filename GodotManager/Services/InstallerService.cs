@@ -151,7 +151,19 @@ internal sealed class InstallerService
 
         try
         {
-            await ExtractAsync(archivePath, stagingDir, progress, cancellationToken);
+            if (request.Platform == InstallPlatform.MacOS && OperatingSystem.IsMacOS())
+            {
+                // Keeps permissions, links and empty folders, which the app's signature may
+                // cover and SharpCompress drops.
+                progress?.Invoke(0);
+                await MacTools.RunAsync("/usr/bin/ditto", ["-x", "-k", archivePath, stagingDir], cancellationToken);
+                progress?.Invoke(100);
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+            else
+            {
+                await ExtractAsync(archivePath, stagingDir, progress, cancellationToken);
+            }
 
             if (Directory.Exists(targetDir))
             {
@@ -172,6 +184,11 @@ internal sealed class InstallerService
             if (request.Platform == InstallPlatform.Linux)
             {
                 MakeGodotBinaryExecutable(targetDir);
+            }
+            else if (request.Platform == InstallPlatform.MacOS
+                && GodotExecutableLocator.Find(targetDir, windows: false, _diagnostics) is { } binary)
+            {
+                UnixFilePermissions.MakeExecutable(binary, _diagnostics);
             }
         }
         catch (OperationCanceledException)
@@ -247,13 +264,13 @@ internal sealed class InstallerService
 
         registry.Installs.RemoveAll(x => string.Equals(x.Path, targetDir, StringComparison.OrdinalIgnoreCase));
 
-        // The Start Menu name has to be chosen before the save, since it is recorded on the
+        // The launcher entry's name has to be chosen before the save, since it is recorded on the
         // entry: a second install of one version and edition takes a suffixed name instead
-        // of overwriting the first's shortcut. Windows only -- the Linux .desktop name
-        // already carries the id.
-        if (OperatingSystem.IsWindows() && request.CreateLauncherEntry)
+        // of overwriting the first's shortcut. Not on Linux, whose .desktop name already
+        // carries the id.
+        if (LauncherService.OwnsDirectory && request.CreateLauncherEntry)
         {
-            entry.LauncherFileName = LauncherService.ChooseStartMenuFileName(entry, registry.Installs);
+            entry.LauncherFileName = LauncherService.ChooseEntryFileName(entry, registry.Installs);
         }
 
         registry.Installs.Add(entry);
@@ -867,7 +884,7 @@ internal sealed class InstallerService
     private static string BuildFolderName(InstallRequest request)
     {
         var edition = request.Edition == InstallEdition.DotNet ? "dotnet" : "standard";
-        var platform = request.Platform == InstallPlatform.Windows ? "windows" : "linux";
+        var platform = request.Platform.ToString().ToLowerInvariant();
         var scope = request.Scope == InstallScope.Global ? "global" : "user";
         return $"{request.Version}-{edition}-{platform}-{scope}";
     }
@@ -954,6 +971,18 @@ internal sealed class InstallerService
     /// </remarks>
     private static void MergeDirectory(string source, string destination)
     {
+        // A Mac app is replaced whole: a file left over from the old one breaks its signature.
+        foreach (var app in Directory.GetDirectories(source, "*.app"))
+        {
+            var target = Path.Combine(destination, Path.GetFileName(app));
+            if (Directory.Exists(target))
+            {
+                Directory.Delete(target, recursive: true);
+            }
+
+            Directory.Move(app, target);
+        }
+
         foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
         {
             var target = Path.Combine(destination, Path.GetRelativePath(source, file));

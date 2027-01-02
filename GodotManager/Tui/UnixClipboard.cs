@@ -3,13 +3,14 @@ using System.Diagnostics;
 namespace GodotManager.Tui;
 
 /// <summary>
-/// Copies through the desktop's own tool. Terminal.Gui does not know wl-copy, and reports
-/// success even when xclip is missing or has no display.
+/// Copies through the system's own tool. On Linux, Terminal.Gui does not know wl-copy, and
+/// reports success even when xclip is missing or has no display.
 /// </summary>
-internal static class LinuxClipboard
+internal static class UnixClipboard
 {
     public static bool TryCopy(string text) =>
-        (HasVariable("WAYLAND_DISPLAY") && TryRun("wl-copy", [], text))
+        (OperatingSystem.IsMacOS() && TryRun("pbcopy", [], text))
+        || (HasVariable("WAYLAND_DISPLAY") && TryRun("wl-copy", [], text))
         || (HasVariable("DISPLAY") && TryRun("xclip", ["-selection", "clipboard"], text));
 
     private static bool HasVariable(string name) => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(name));

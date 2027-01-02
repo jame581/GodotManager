@@ -29,7 +29,7 @@ public class InstallCommandTests : IDisposable
         // Arrange
         var app = CliTestHarness.Create(_fixture);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
 
         // Act
         var result = await app.RunAsync([
@@ -53,7 +53,7 @@ public class InstallCommandTests : IDisposable
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var app = CliTestHarness.Create(_fixture);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
 
         // Act
         var result = await app.RunAsync([
@@ -84,7 +84,7 @@ public class InstallCommandTests : IDisposable
         {
             Version = string.Empty,
             Edition = InstallEdition.Standard,
-            Platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform = HostPlatform.Current,
             Scope = InstallScope.User
         };
 
@@ -104,7 +104,7 @@ public class InstallCommandTests : IDisposable
         var mockHttpClient = new HttpClient(new MockFileHttpHandler(mockArchive));
         var app = CliTestHarness.Create(_fixture, mockHttpClient);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
 
         // Act
         var result = await app.RunAsync([

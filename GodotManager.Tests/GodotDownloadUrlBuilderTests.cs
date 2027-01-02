@@ -1,5 +1,6 @@
 using GodotManager.Domain;
 using GodotManager.Services;
+using System.Runtime.InteropServices;
 using Xunit;
 
 namespace GodotManager.Tests;
@@ -30,6 +31,20 @@ public class GodotDownloadUrlBuilderTests
         Assert.True(ok);
         Assert.Null(error);
         Assert.Equal($"https://downloads.godotengine.org/?version={version}&flavor=stable&slug={slug}&platform=windows.64", uri!.ToString());
+    }
+
+    [Theory]
+    [InlineData("4.7.1", InstallEdition.Standard, Architecture.Arm64, "macos.universal.zip&platform=macos.universal")]
+    [InlineData("4.7.1", InstallEdition.DotNet, Architecture.X64, "mono_macos.universal.zip&platform=macos.universal")]
+    [InlineData("4.8", InstallEdition.Standard, Architecture.Arm64, "macos.arm64.zip&platform=macos.arm64")]
+    [InlineData("4.8", InstallEdition.DotNet, Architecture.X64, "mono_macos.x86_64.zip&platform=macos.x86_64")]
+    [InlineData("4.10.2", InstallEdition.DotNet, Architecture.Arm64, "mono_macos.arm64.zip&platform=macos.arm64")]
+    [InlineData("3.6", InstallEdition.Standard, Architecture.Arm64, "osx.universal.zip&platform=macos.universal")]
+    public void TryMacOS_FollowsGodotsFileNames(string version, InstallEdition edition, Architecture architecture, string expected)
+    {
+        Assert.True(GodotDownloadUrlBuilder.TryMacOS(version, edition, architecture, out var uri, out _));
+
+        Assert.Equal($"https://downloads.godotengine.org/?version={version}&flavor=stable&slug={expected}", uri!.ToString());
     }
 
     [Fact]

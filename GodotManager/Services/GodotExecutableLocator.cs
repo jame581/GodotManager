@@ -71,6 +71,11 @@ internal static class GodotExecutableLocator
 
     private static string? FindIn(string directory, bool windows, DiagnosticContext? diagnostics)
     {
+        if (!windows && FindInBundle(directory, diagnostics) is { } bundled)
+        {
+            return bundled;
+        }
+
         var pattern = windows ? "Godot*.exe" : "Godot*";
 
         return Enumerate(() => Directory.EnumerateFiles(directory, pattern, MatchOptions), directory, diagnostics)
@@ -79,6 +84,20 @@ internal static class GodotExecutableLocator
             .OrderBy(f => IsConsoleVariant(f) ? 1 : 0)
             .ThenBy(f => Path.GetFileName(f), StringComparer.OrdinalIgnoreCase)
             .FirstOrDefault();
+    }
+
+    /// <summary>The program inside a Mac app: <c>Godot.app</c>, or <c>Godot_mono.app</c> for .NET.</summary>
+    private static string? FindInBundle(string directory, DiagnosticContext? diagnostics) =>
+        Enumerate(() => Directory.EnumerateDirectories(directory, "Godot*.app", MatchOptions), directory, diagnostics)
+            .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
+            .Select(app => Path.Combine(app, "Contents", "MacOS", "Godot"))
+            .FirstOrDefault(File.Exists);
+
+    /// <summary>The Mac app <paramref name="executable"/> belongs to, or null when it is not in one.</summary>
+    public static string? BundleOf(string executable)
+    {
+        var app = Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(executable)));
+        return app?.EndsWith(".app", StringComparison.OrdinalIgnoreCase) == true ? app : null;
     }
 
     private static bool IsConsoleVariant(string path) =>

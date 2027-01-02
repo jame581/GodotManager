@@ -6,6 +6,7 @@ using GodotManager.Services;
 using GodotManager.Tests.Helpers;
 using System;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Net.Http;
@@ -43,7 +44,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: new Uri("http://test.com/godot.zip"),
             ArchivePath: null,
@@ -85,7 +86,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.DotNet,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive,
@@ -129,7 +130,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive,
@@ -177,7 +178,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive,
@@ -209,7 +210,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive,
@@ -244,7 +245,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive,
@@ -279,7 +280,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request1 = new InstallRequest(
             Version: "4.5.0",
             Edition: InstallEdition.Standard,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive1,
@@ -291,7 +292,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var request2 = new InstallRequest(
             Version: "4.5.1",
             Edition: InstallEdition.DotNet,
-            Platform: OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform: HostPlatform.Current,
             Scope: InstallScope.User,
             DownloadUri: null,
             ArchivePath: mockArchive2,
@@ -323,7 +324,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var mockHttpClient = new HttpClient(new MockFileHttpHandler(mockArchive));
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment, mockHttpClient);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var request = new InstallRequest(
             Version: "4.5.2",
@@ -341,9 +342,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(request);
 
         // Assert
-        var expectedFolder = platform == InstallPlatform.Windows
-            ? "4.5.2-standard-windows-user"
-            : "4.5.2-standard-linux-user";
+        var expectedFolder = $"4.5.2-standard-{platform.ToString().ToLowerInvariant()}-user";
         var expectedPath = Path.Combine(_fixture.Paths.GetInstallRoot(InstallScope.User), expectedFolder);
 
         Assert.Equal(expectedPath, result.Path);
@@ -391,7 +390,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // Arrange
         var mockArchive1 = MockArchiveFactory.CreateMockGodotArchive();
         var mockArchive2 = MockArchiveFactory.CreateMockGodotArchive();
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
         var requestUri = new Uri("https://example.com/download?platform=windows");
 
         var installer1 = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment, new HttpClient(new MockFileHttpHandler(mockArchive1)));
@@ -447,7 +446,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, null, false, false, false));
 
@@ -470,7 +469,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         await Assert.ThrowsAnyAsync<Exception>(() => installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, corrupt, null, false, false, false)));
 
@@ -492,7 +491,7 @@ public class InstallerServiceIntegrationTests : IDisposable
             new InstallRequest(
                 "4.5.1",
                 InstallEdition.Standard,
-                OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+                HostPlatform.Current,
                 InstallScope.User,
                 null, mockArchive, null, false, false, false),
             _ => cts.Cancel(),
@@ -558,7 +557,7 @@ public class InstallerServiceIntegrationTests : IDisposable
             new InstallRequest(
                 "4.5.1",
                 InstallEdition.Standard,
-                OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+                HostPlatform.Current,
                 InstallScope.User,
                 new Uri("https://test.invalid/godot.zip"),
                 null, null, false, false, false),
@@ -578,7 +577,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // whatever else lives there.
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var customPath = Path.Combine(_fixture.TempRoot, "shared-dir");
         Directory.CreateDirectory(customPath);
@@ -608,6 +607,32 @@ public class InstallerServiceIntegrationTests : IDisposable
     }
 
     [Fact]
+    public async Task InstallAsync_WithForce_ReplacesAMacAppWhole()
+    {
+        // A file left over from the old app would break the new one's signature.
+        var archive = Path.Combine(_fixture.TempRoot, "mac.zip");
+        using (var zip = ZipFile.Open(archive, ZipArchiveMode.Create))
+        {
+            using var writer = new StreamWriter(zip.CreateEntry("Godot.app/Contents/MacOS/Godot").Open());
+            writer.Write("new");
+        }
+
+        var target = Path.Combine(_fixture.TempRoot, "mac-install");
+        var resources = Directory.CreateDirectory(Path.Combine(target, "Godot.app", "Contents", "Resources")).FullName;
+        File.WriteAllText(Path.Combine(resources, "old.icns"), "old");
+        File.WriteAllText(Path.Combine(target, "notes.txt"), "mine");
+        var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
+
+        await installer.InstallAsync(new InstallRequest(
+            "4.8", InstallEdition.Standard, InstallPlatform.MacOS, InstallScope.User,
+            null, archive, target, Activate: false, Force: true));
+
+        Assert.Equal("new", File.ReadAllText(Path.Combine(target, "Godot.app", "Contents", "MacOS", "Godot")));
+        Assert.False(Directory.Exists(resources));
+        Assert.True(File.Exists(Path.Combine(target, "notes.txt")));
+    }
+
+    [Fact]
     public async Task InstallAsync_WithForce_MergesNestedArchiveEntries()
     {
         // Godot's .NET builds ship a GodotSharp/ tree. A merge that only walked the
@@ -615,7 +640,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // exactly the builds most likely to be refreshed.
         var mockArchive = MockArchiveFactory.CreateMockGodotArchiveWithNestedEntry();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         // Pre-creating the target is what selects the merge branch over the atomic swap.
         var customPath = Path.Combine(_fixture.TempRoot, "dotnet-install");
@@ -639,7 +664,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // "left in place" here would point them at a half-overwritten directory.
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var customPath = Path.Combine(_fixture.TempRoot, "half-merged");
         Directory.CreateDirectory(customPath);
@@ -677,7 +702,7 @@ public class InstallerServiceIntegrationTests : IDisposable
             var result = await installer.InstallAsync(new InstallRequest(
                 "4.5.1",
                 InstallEdition.Standard,
-                OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+                HostPlatform.Current,
                 InstallScope.User,
                 null, mockArchive, "relative-target", false, false, false));
 
@@ -706,7 +731,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, target + Path.DirectorySeparatorChar, false, false, false));
 
@@ -714,7 +739,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         Assert.True(File.Exists(Path.Combine(target, "README.txt")));
 
         // The atomic swap leaves nothing beside or inside the target.
-        Assert.Empty(Directory.GetDirectories(target));
+        Assert.DoesNotContain(Directory.GetDirectories(target), x => Path.GetFileName(x) != "Godot.app");
 
         File.Delete(mockArchive);
     }
@@ -724,7 +749,7 @@ public class InstallerServiceIntegrationTests : IDisposable
     {
         var goodArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var first = await installer.InstallAsync(new InstallRequest(
             "4.5.1", InstallEdition.Standard, platform, InstallScope.User,
@@ -761,7 +786,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, nested, false, false, false));
 
@@ -788,7 +813,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             new Uri("https://test.invalid/godot.zip"),
             null, null, false, false, false));
@@ -810,7 +835,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, null, false, false, false));
 
@@ -1074,7 +1099,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var parentRequest = new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.Global,
             null, mockArchive, target, false, false, false,
             Known: new KnownChecksum(parentHash, "sha512", Verified: true));
@@ -1111,7 +1136,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var parentRequest = new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.Global,
             null, mockArchive, target, false, false, false,
             CreateLauncherEntry: false);
@@ -1148,7 +1173,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var ex = await Assert.ThrowsAsync<GodmanException>(() => installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, target, false, false, false,
             Known: new KnownChecksum(new string('c', 128), "sha512", Verified: true))));
@@ -1174,7 +1199,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(new InstallRequest(
             "4.5.1",
             InstallEdition.Standard,
-            OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            HostPlatform.Current,
             InstallScope.User,
             null, mockArchive, target, false, false, false,
             Known: new KnownChecksum(new string('c', 32), "md5", Verified: true)));
@@ -1191,7 +1216,7 @@ public class InstallerServiceIntegrationTests : IDisposable
     {
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var first = await installer.InstallAsync(new InstallRequest(
             "4.5.1", InstallEdition.Standard, platform, InstallScope.User,
@@ -1217,7 +1242,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // to offer. The hint must not claim otherwise.
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var target = Path.Combine(_fixture.TempRoot, "unregistered-dir");
         Directory.CreateDirectory(target);
@@ -1243,7 +1268,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         // message instead; this pins that behaviour back.
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var installer = new InstallerService(_fixture.Paths, _fixture.Registry, _fixture.Environment);
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
 
         var ex = await Assert.ThrowsAsync<GodmanException>(() => installer.InstallAsync(new InstallRequest(
             "4.5.1", InstallEdition.Standard, platform, InstallScope.User,

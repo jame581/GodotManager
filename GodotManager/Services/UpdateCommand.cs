@@ -13,10 +13,9 @@ internal sealed partial record UpdateCommand(string Text, bool IsLink = false)
     public static UpdateCommand ForThisInstall()
     {
         var path = Environment.ProcessPath;
-        var home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        var home = Config.AppPaths.UserHome;
         return OperatingSystem.IsWindows() ? ForWindows(path)
-            : OperatingSystem.IsLinux() ? ForLinux(path, home, IsWritable)
-            : DownloadPage;
+            : ForUnix(path, home, IsWritable);
     }
 
     /// <summary>winget only upgrades what it installed, and that always runs from a WinGet folder.</summary>
@@ -26,7 +25,7 @@ internal sealed partial record UpdateCommand(string Text, bool IsLink = false)
             : DownloadPage;
 
     /// <summary>The install script replaces a plain download too, when told where it is.</summary>
-    internal static UpdateCommand ForLinux(string? processPath, string home, Func<string, bool> isWritable)
+    internal static UpdateCommand ForUnix(string? processPath, string home, Func<string, bool> isWritable)
     {
         // Not Path.GetDirectoryName: on Windows, where the tests also run, it changes the slashes.
         var slash = processPath?.LastIndexOf('/') ?? -1;
