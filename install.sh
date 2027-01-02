@@ -18,6 +18,11 @@ case "$ARCH" in
   *)      error "Unsupported architecture: $ARCH. Only x86_64 is supported." ;;
 esac
 
+# A second copy would hide the packaged one, or never run. An explicit folder is a choice.
+if [ -z "${GODMAN_INSTALL_DIR:-}" ] && [ -f /usr/bin/godman ]; then
+  error "godman is already installed as a package (/usr/bin/godman). Update it with the new package from https://github.com/$REPO/releases/latest, or remove the package first and run this again. To keep both, set GODMAN_INSTALL_DIR."
+fi
+
 # Get latest release tag
 info "Fetching latest release..."
 LATEST=$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" | grep '"tag_name"' | head -1 | sed 's/.*"tag_name": *"\([^"]*\)".*/\1/')
