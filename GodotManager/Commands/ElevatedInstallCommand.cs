@@ -32,7 +32,7 @@ internal sealed class ElevatedInstallCommand : AsyncCommand<ElevatedInstallComma
         try
         {
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(settings.Payload));
-            payload = JsonSerializer.Deserialize<ElevatedInstallPayload>(json);
+            payload = JsonSerializer.Deserialize(json, GodmanJson.Default.ElevatedInstallPayload);
         }
         catch (Exception ex)
         {

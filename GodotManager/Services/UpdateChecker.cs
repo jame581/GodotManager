@@ -1,5 +1,6 @@
 using GodotManager.Commands;
 using GodotManager.Config;
+using GodotManager.Infrastructure;
 using System.Text;
 using System.Text.Json;
 
@@ -25,13 +26,8 @@ internal sealed class UpdateChecker(AppPaths paths, HttpClient httpClient)
     private static readonly TimeSpan CheckInterval = TimeSpan.FromDays(7);
     private static readonly TimeSpan RetryInterval = TimeSpan.FromDays(1);
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
 
-    private sealed record State
+    internal sealed record State
     {
         public DateTimeOffset? NextCheck { get; init; }
         public string? Latest { get; init; }
@@ -114,7 +110,7 @@ internal sealed class UpdateChecker(AppPaths paths, HttpClient httpClient)
     {
         try
         {
-            return JsonSerializer.Deserialize<State>(File.ReadAllText(_file), JsonOptions) ?? new State();
+            return JsonSerializer.Deserialize(File.ReadAllText(_file), GodmanFileJson.Default.State) ?? new State();
         }
         catch (Exception)
         {
@@ -126,7 +122,7 @@ internal sealed class UpdateChecker(AppPaths paths, HttpClient httpClient)
     {
         try
         {
-            File.WriteAllText(_file, JsonSerializer.Serialize(state, JsonOptions));
+            File.WriteAllText(_file, JsonSerializer.Serialize(state, GodmanFileJson.Default.State));
             return true;
         }
         catch (Exception)

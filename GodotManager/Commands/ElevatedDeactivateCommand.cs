@@ -1,3 +1,4 @@
+using GodotManager.Infrastructure;
 using GodotManager.Services;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -38,7 +39,7 @@ internal sealed class ElevatedDeactivateCommand : AsyncCommand<ElevatedDeactivat
         try
         {
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(settings.Payload));
-            payload = JsonSerializer.Deserialize<ElevatedDeactivatePayloadDto>(json);
+            payload = JsonSerializer.Deserialize(json, GodmanJson.Default.ElevatedDeactivatePayloadDto);
         }
         catch (Exception ex)
         {

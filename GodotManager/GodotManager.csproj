@@ -14,6 +14,8 @@
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageProjectUrl>https://github.com/jame581/GodotManager</PackageProjectUrl>
     <Description>A console/TUI tool to install, manage, and activate Godot Engine builds</Description>
+    <!-- Source-generated COM calls (WindowsShortcut) need it. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

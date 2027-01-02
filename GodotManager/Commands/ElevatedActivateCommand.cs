@@ -34,7 +34,7 @@ internal sealed class ElevatedActivateCommand : AsyncCommand<ElevatedActivateCom
         try
         {
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(settings.Payload));
-            payload = JsonSerializer.Deserialize<ElevatedActivatePayloadDto>(json);
+            payload = JsonSerializer.Deserialize(json, GodmanJson.Default.ElevatedActivatePayloadDto);
         }
         catch (Exception ex)
         {

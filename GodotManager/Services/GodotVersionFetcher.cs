@@ -21,12 +21,6 @@ internal sealed class GodotVersionFetcher
     private static readonly TimeSpan CacheTtl = TimeSpan.FromHours(24);
     private const string GitHubApiUrl = "https://api.github.com/repos/godotengine/godot/releases";
 
-    private static readonly JsonSerializerOptions CacheJsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
-
     public GodotVersionFetcher(AppPaths paths, HttpClient? httpClient = null, DiagnosticContext? diagnostics = null)
     {
         _cacheFilePath = Path.Combine(paths.ConfigDirectory, "releases-cache.json");
@@ -72,7 +66,7 @@ internal sealed class GodotVersionFetcher
         try
         {
             await using var stream = File.OpenRead(_cacheFilePath);
-            return await JsonSerializer.DeserializeAsync<List<GodotRelease>>(stream, CacheJsonOptions, cancellationToken);
+            return await JsonSerializer.DeserializeAsync(stream, GodmanFileJson.Default.ListGodotRelease, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -86,7 +80,7 @@ internal sealed class GodotVersionFetcher
         try
         {
             await using var stream = File.Create(_cacheFilePath);
-            await JsonSerializer.SerializeAsync(stream, releases, CacheJsonOptions, cancellationToken);
+            await JsonSerializer.SerializeAsync(stream, releases, GodmanFileJson.Default.ListGodotRelease, cancellationToken);
         }
         catch (Exception ex)
         {
@@ -109,7 +103,7 @@ internal sealed class GodotVersionFetcher
                 response.EnsureSuccessStatusCode();
 
                 var json = await response.Content.ReadAsStringAsync(cancellationToken);
-                var githubReleases = JsonSerializer.Deserialize<List<GitHubRelease>>(json);
+                var githubReleases = JsonSerializer.Deserialize(json, GodmanJson.Default.ListGitHubRelease);
 
                 if (githubReleases == null || githubReleases.Count == 0)
                 {
@@ -143,7 +137,7 @@ internal sealed class GodotVersionFetcher
                 try
                 {
                     await using var stream = File.OpenRead(_cacheFilePath);
-                    var stale = await JsonSerializer.DeserializeAsync<List<GodotRelease>>(stream, CacheJsonOptions, cancellationToken);
+                    var stale = await JsonSerializer.DeserializeAsync(stream, GodmanFileJson.Default.ListGodotRelease, cancellationToken);
                     if (stale != null)
                         return stale;
                 }
@@ -204,7 +198,7 @@ internal sealed class GodotVersionFetcher
             release.PublishedAt);
     }
 
-    private sealed class GitHubRelease
+    internal sealed class GitHubRelease
     {
         [JsonPropertyName("tag_name")]
         public string TagName { get; set; } = string.Empty;
@@ -225,7 +219,7 @@ internal sealed class GodotVersionFetcher
         public List<GitHubAsset>? Assets { get; set; }
     }
 
-    private sealed class GitHubAsset
+    internal sealed class GitHubAsset
     {
         [JsonPropertyName("name")]
         public string Name { get; set; } = string.Empty;

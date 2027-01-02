@@ -40,7 +40,7 @@ internal static class ElevatedRemover
     public static async Task<ElevatedOperationResult> RunAsync(
         Guid id, bool deleteFiles, CancellationToken cancellationToken = default)
     {
-        var json = JsonSerializer.Serialize(new ElevatedRemovePayloadDto(id, deleteFiles));
+        var json = JsonSerializer.Serialize(new ElevatedRemovePayloadDto(id, deleteFiles), GodmanJson.Default.ElevatedRemovePayloadDto);
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
         var args = Environment.GetCommandLineArgs();

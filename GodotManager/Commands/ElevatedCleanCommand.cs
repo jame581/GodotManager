@@ -41,7 +41,7 @@ internal sealed class ElevatedCleanCommand : Command<ElevatedCleanCommand.Settin
         try
         {
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(settings.Payload));
-            _ = JsonSerializer.Deserialize<ElevatedCleanPayload>(json)
+            _ = JsonSerializer.Deserialize(json, GodmanJson.Default.ElevatedCleanPayload)
                 ?? throw new InvalidOperationException("Invalid payload.");
         }
         catch (Exception ex)

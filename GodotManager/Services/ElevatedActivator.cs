@@ -76,7 +76,7 @@ internal static class ElevatedActivator
     public static async Task<ElevatedOperationResult> RunAsync(
         Guid id, bool createDesktopShortcut, CancellationToken cancellationToken = default)
     {
-        var json = JsonSerializer.Serialize(new ElevatedActivatePayloadDto(id, createDesktopShortcut));
+        var json = JsonSerializer.Serialize(new ElevatedActivatePayloadDto(id, createDesktopShortcut), GodmanJson.Default.ElevatedActivatePayloadDto);
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
         var args = Environment.GetCommandLineArgs();

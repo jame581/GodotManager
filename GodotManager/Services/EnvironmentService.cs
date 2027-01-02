@@ -2,6 +2,8 @@ using GodotManager.Config;
 using GodotManager.Domain;
 using GodotManager.Infrastructure;
 using System.Runtime.InteropServices;
+using System.Runtime.InteropServices.Marshalling;
+using System.Runtime.Versioning;
 
 namespace GodotManager.Services;
 
@@ -436,8 +438,15 @@ internal static class WindowsEnvironmentNotifier
         out IntPtr result);
 }
 
-internal static class WindowsShortcut
+/// <summary>
+/// Writes <c>.lnk</c> files. Source-generated COM, because the built-in <c>ComImport</c> kind
+/// does not exist in the native build that ships.
+/// </summary>
+internal static partial class WindowsShortcut
 {
+    private static readonly Guid ShellLinkClass = new("00021401-0000-0000-C000-000000000046");
+    private const uint InProcessServer = 1;
+
     public static void Create(string shortcutPath, string targetPath, string workingDirectory, string description)
     {
         if (!OperatingSystem.IsWindows())
@@ -445,59 +454,58 @@ internal static class WindowsShortcut
             return;
         }
 
-        var shell = (IShellLinkW)new ShellLink();
-
+        CoCreateInstance(ShellLinkClass, IntPtr.Zero, InProcessServer, typeof(IShellLinkW).GUID, out var shell);
         shell.SetPath(targetPath);
         shell.SetWorkingDirectory(workingDirectory);
         shell.SetDescription(description);
-
-        var persistFile = (IPersistFile)shell;
-        persistFile.Save(shortcutPath, true);
-
-        Marshal.ReleaseComObject(persistFile);
-        Marshal.ReleaseComObject(shell);
+        ((IPersistFile)shell).Save(shortcutPath, true);
+        ((ComObject)(object)shell).FinalRelease();
     }
 
-    [ComImport]
-    [Guid("00021401-0000-0000-C000-000000000046")]
-    [ClassInterface(ClassInterfaceType.None)]
-    private class ShellLink { }
+    [LibraryImport("ole32.dll")]
+    [SupportedOSPlatform("windows")]
+    private static partial void CoCreateInstance(
+        in Guid classId,
+        IntPtr outer,
+        uint context,
+        in Guid interfaceId,
+        [MarshalUsing(typeof(UniqueComInterfaceMarshaller<IShellLinkW>))] out IShellLinkW instance);
 
-    [ComImport]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    // Methods are called by position, so the unused ones must stay. Their signatures are
+    // simplified and not meant to be called.
+    [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
     [Guid("000214F9-0000-0000-C000-000000000046")]
-    private interface IShellLinkW
+    internal partial interface IShellLinkW
     {
-        void GetPath([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszFile, int cchMaxPath, IntPtr pfd, int fFlags);
-        void GetIDList(out IntPtr ppidl);
-        void SetIDList(IntPtr pidl);
-        void GetDescription([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszName, int cchMaxName);
-        void SetDescription([MarshalAs(UnmanagedType.LPWStr)] string pszName);
-        void GetWorkingDirectory([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszDir, int cchMaxPath);
-        void SetWorkingDirectory([MarshalAs(UnmanagedType.LPWStr)] string pszDir);
-        void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszArgs, int cchMaxPath);
-        void SetArguments([MarshalAs(UnmanagedType.LPWStr)] string pszArgs);
-        void GetHotkey(out short pwHotkey);
-        void SetHotkey(short wHotkey);
-        void GetShowCmd(out int piShowCmd);
-        void SetShowCmd(int iShowCmd);
-        void GetIconLocation([Out, MarshalAs(UnmanagedType.LPWStr)] System.Text.StringBuilder pszIconPath, int cchIconPath, out int piIcon);
-        void SetIconLocation([MarshalAs(UnmanagedType.LPWStr)] string pszIconPath, int iIcon);
-        void SetRelativePath([MarshalAs(UnmanagedType.LPWStr)] string pszPathRel, int dwReserved);
-        void Resolve(IntPtr hwnd, int fFlags);
-        void SetPath([MarshalAs(UnmanagedType.LPWStr)] string pszFile);
+        void GetPath(IntPtr file, int length, IntPtr findData, int flags);
+        void GetIDList(out IntPtr list);
+        void SetIDList(IntPtr list);
+        void GetDescription(IntPtr name, int length);
+        void SetDescription(string name);
+        void GetWorkingDirectory(IntPtr directory, int length);
+        void SetWorkingDirectory(string directory);
+        void GetArguments(IntPtr arguments, int length);
+        void SetArguments(string arguments);
+        void GetHotkey(out short hotkey);
+        void SetHotkey(short hotkey);
+        void GetShowCmd(out int command);
+        void SetShowCmd(int command);
+        void GetIconLocation(IntPtr path, int length, out int icon);
+        void SetIconLocation(string path, int icon);
+        void SetRelativePath(string path, int reserved);
+        void Resolve(IntPtr window, int flags);
+        void SetPath(string file);
     }
 
-    [ComImport]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    [GeneratedComInterface(StringMarshalling = StringMarshalling.Utf16)]
     [Guid("0000010b-0000-0000-C000-000000000046")]
-    private interface IPersistFile
+    internal partial interface IPersistFile
     {
-        void GetClassID(out Guid pClassID);
+        void GetClassID(out Guid classId);
         void IsDirty();
-        void Load([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, int dwMode);
-        void Save([MarshalAs(UnmanagedType.LPWStr)] string pszFileName, bool fRemember);
-        void SaveCompleted([MarshalAs(UnmanagedType.LPWStr)] string pszFileName);
-        void GetCurFile([MarshalAs(UnmanagedType.LPWStr)] out string ppszFileName);
+        void Load(string fileName, int mode);
+        void Save(string fileName, [MarshalAs(UnmanagedType.Bool)] bool remember);
+        void SaveCompleted(string fileName);
+        void GetCurFile(out IntPtr fileName);
     }
 }

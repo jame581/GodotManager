@@ -191,7 +191,7 @@ internal sealed class CleanCommand : Command<CleanCommand.Settings>
     private static int RunElevatedCleanup()
     {
         var payload = new ElevatedCleanPayload();
-        var json = JsonSerializer.Serialize(payload);
+        var json = JsonSerializer.Serialize(payload, GodmanJson.Default.ElevatedCleanPayload);
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
         var args = Environment.GetCommandLineArgs();
