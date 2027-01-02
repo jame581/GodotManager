@@ -100,7 +100,7 @@ internal sealed class Godman : IDisposable
 
     public static string[] LauncherEntries(ScopePaths scope) =>
         Directory.Exists(scope.LauncherDirectory)
-            ? Directory.GetFiles(scope.LauncherDirectory, Platform.Current.LauncherPattern)
+            ? Directory.GetFileSystemEntries(scope.LauncherDirectory, Platform.Current.LauncherPattern)
             : [];
 
     public void Dispose()

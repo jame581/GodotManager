@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 
 namespace GodotManager.AppTests;
 
-internal sealed partial class LinuxPlatform : Platform
+internal partial class LinuxPlatform : Platform
 {
-    private static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    protected static string Home => Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
 
     public override string LauncherPattern => "godman-godot-*.desktop";
 

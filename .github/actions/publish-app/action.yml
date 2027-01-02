@@ -38,3 +38,17 @@ runs:
           echo "::error::The binary needs $needed. Build it on an older image."
           exit 1
         fi
+
+    # Homebrew's libraries are on the runner but not on every Mac.
+    - name: Check that it needs only macOS itself
+      if: runner.os == 'macOS'
+      shell: bash
+      run: |
+        ls -l publish
+        vtool -show-build publish/godman
+        codesign --verify --verbose publish/godman
+        otool -L publish/godman
+        if otool -L publish/godman | tail -n +2 | grep -vE '^\s+(/usr/lib|/System)/'; then
+          echo "::error::The binary needs a library that macOS does not have."
+          exit 1
+        fi

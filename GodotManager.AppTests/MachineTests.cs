@@ -43,6 +43,11 @@ public class MachineTests
         {
             Assert.Equal(install.Path, Platform.Current.PersistedGodotHome(global: true, godman.ConfigDirectory));
         }
+        else
+        {
+            // macOS keeps HOME under sudo; files of root's there would lock the user out.
+            Assert.False(File.Exists(godman.User.Registry), "The sudo run wrote to the user's own folder.");
+        }
 
         godman.RunAsAdmin("remove", install.Id.ToString(), "--delete").Ok();
 
@@ -55,7 +60,7 @@ public class MachineTests
     [Fact]
     public void GlobalInstall_WithoutAdminRights_ChangesNothingAndSaysWhatToRun()
     {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "Windows asks through UAC instead.");
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks through UAC instead.");
         Assert.SkipWhen(Environment.IsPrivilegedProcess, "Running as root.");
         using var godman = Godman.OnThisMachine();
 

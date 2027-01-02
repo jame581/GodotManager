@@ -14,6 +14,7 @@ internal abstract class Platform
     public static Platform Current { get; } =
         OperatingSystem.IsWindows() ? new WindowsPlatform()
         : OperatingSystem.IsLinux() ? new LinuxPlatform()
+        : OperatingSystem.IsMacOS() ? new MacPlatform()
         : throw new PlatformNotSupportedException("Add a Platform subclass for this system.");
 
     /// <summary>Variables that confine godman to <paramref name="root"/>.</summary>
@@ -50,6 +51,10 @@ internal abstract class Platform
 
     protected abstract string BinaryName(string version, bool dotnet);
 
+    /// <summary>The folder inside the archive that holds the binary: empty, or ending in a slash.</summary>
+    protected virtual string ArchiveFolder(string binary, bool dotnet) =>
+        dotnet ? Path.GetFileNameWithoutExtension(binary) + "/" : "";
+
     protected abstract void WriteFakeGodot(ZipArchive archive, string entryName);
 
     /// <summary>
@@ -59,7 +64,7 @@ internal abstract class Platform
     public string CreateArchive(string directory, string version, bool dotnet)
     {
         var binary = BinaryName(version, dotnet);
-        var folder = dotnet ? Path.GetFileNameWithoutExtension(binary) + "/" : "";
+        var folder = ArchiveFolder(binary, dotnet);
         var path = Path.Combine(directory, $"{version}-{(dotnet ? "dotnet" : "standard")}.zip");
         using var archive = ZipFile.Open(path, ZipArchiveMode.Create);
         WriteFakeGodot(archive, folder + binary);

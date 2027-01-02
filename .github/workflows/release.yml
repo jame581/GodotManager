@@ -26,6 +26,12 @@ jobs:
           - os: ubuntu-latest
             rid: linux-x64
             asset: linux-x64
+          - os: macos-latest
+            rid: osx-arm64
+            asset: macos-arm64
+          - os: macos-26-intel
+            rid: osx-x64
+            asset: macos-x64
 
     steps:
       - name: Checkout
@@ -72,8 +78,9 @@ jobs:
           $assetName = "${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}"
           Compress-Archive -Path publish/* -DestinationPath "${assetName}.zip"
 
-      - name: Package (tar.gz for Linux)
-        if: matrix.rid == 'linux-x64'
+      # Not a zip on macOS either: publish-winget picks up every zip.
+      - name: Package (tar.gz for Linux and macOS)
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           assetName="${{ env.APP_NAME }}-${{ matrix.asset }}-${{ env.VERSION }}"
