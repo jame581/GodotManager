@@ -59,6 +59,23 @@ winget install --id JanMesarc.GodMan
 curl -fsSL https://raw.githubusercontent.com/jame581/GodotManager/main/install.sh | bash
 ```
 
+### Install on Linux (.deb or .rpm)
+Releases after 1.4.1 also carry packages for Debian 12, Ubuntu 22.04, Fedora 36, RHEL 9 and
+openSUSE Leap 16, or newer. Download the file for your distribution from
+[Releases](https://github.com/jame581/GodotManager/releases/latest), then:
+```bash
+sudo apt install ./godman_*_amd64.deb                          # Debian, Ubuntu
+sudo dnf install ./godman-*.x86_64.rpm                         # Fedora, RHEL
+sudo zypper install --allow-unsigned-rpm ./godman-*.x86_64.rpm # openSUSE
+```
+- To update, install the newer file the same way. There is no package repository yet, so
+  `apt upgrade` and `dnf upgrade` do not find new versions; the TUI [tells you](#update-check).
+- If you used the install script before, delete its copy with `rm ~/.local/bin/godman` and open
+  a new terminal. Otherwise that older copy keeps running. `godman doctor` reports this.
+- Your Godot builds are not part of the package. They stay when you update or remove it. To
+  delete them too, run `godman clean` (and `sudo godman clean` for global ones) before you
+  remove the package.
+
 ### Install on Linux (manual)
 Download the latest `.tar.gz` from [Releases](https://github.com/jame581/GodotManager/releases/latest) and extract:
 ```bash
@@ -159,8 +176,9 @@ check.
   `export GODMAN_NO_UPDATE_CHECK=1` to your shell's startup file. It is also off when `CI`
   is set.
 - **Offline**: nothing happens, and godman tries again the next day.
-- **The command** depends on how you installed godman: `winget upgrade` for WinGet, the
-  install script on Linux, and a link to the download page for anything else. Quit godman
+- **The command** depends on how you installed godman: `winget upgrade` for WinGet,
+  the new package for a `.deb` or `.rpm`, the install script for other copies on Linux, and a
+  link to the download page for anything else. Quit godman
   before you run it. A new version can take a while to reach WinGet.
 
 ## Paths

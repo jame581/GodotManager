@@ -209,6 +209,10 @@ These override any tool default, including branch names or trailers a session su
 
 - Version is set in `GodotManager/GodotManager.csproj` (`<Version>`/`<AssemblyVersion>`).
 - WinGet publishing: automated from `.github/workflows/release.yml` (`publish-winget` job); no manifests are checked into this repo.
-- RPM spec: `packaging/rpm/godman.spec`.
+- Linux packages: `packaging/build-linux-packages.sh` wraps the published binary in a .deb and
+  an .rpm (`packaging/rpm/godman.spec`); `test-linux-packages.sh` installs, upgrades and removes
+  them in containers. Both run in `.github/actions/package-linux`, on every PR and release.
+  `UpdateCommand.ForPackage` builds links from the file names. The packages own only
+  `/usr/bin/godman` and the licence, and have no scripts: Godot builds must outlive them.
 - Linux one-liner installer: `install.sh`.
 - Release pipeline: `.github/workflows/release.yml`.

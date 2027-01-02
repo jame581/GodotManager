@@ -176,10 +176,12 @@ Replaced the Spectre.Console menu-driven TUI with a persistent two-panel Termina
 
 ## Phase 5 — Linux Distribution Packaging ✅ PARTIAL
 
-### Fedora (COPR) ✅
-1. ✅ RPM spec file created (`packaging/rpm/godman.spec`) — packages self-contained linux-x64 binary
-2. Publish to COPR repository (`dnf copr enable jame581/godman && dnf install godman`) — pending COPR account setup
-3. Runtime deps (already on Fedora): glibc, libgcc, openssl-libs, libstdc++, libicu
+### Packages on GitHub Releases ✅
+- ✅ `.deb` and `.rpm` from `packaging/build-linux-packages.sh`, attached to every release after 1.4.1
+- ✅ Installed, upgraded and removed in containers of 11 distributions on every pull request
+
+### Fedora (COPR)
+- Would add `dnf upgrade`; `packaging/rpm/godman.spec` is ready, but it needs Jan's COPR account
 
 ### Arch Linux (AUR)
 - Create PKGBUILD that downloads GitHub release binary
@@ -192,7 +194,7 @@ Replaced the Spectre.Console menu-driven TUI with a persistent two-panel Termina
 
 ### Priority
 1. **GitHub Releases** ✅ — works now, README updated with install docs
-2. **COPR RPM** ✅ spec ready — needs COPR account setup and publishing
+2. **COPR** — spec ready, needs account setup and publishing
 3. **AUR** — Arch Linux community
 4. **Homebrew tap** — macOS/WSL users
 
