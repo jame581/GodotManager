@@ -20,6 +20,18 @@ machine: those tests install globally and run `clean`. They belong to the `app-t
 needs a `Platform` subclass and a matrix row. The TUI test knows nothing about the layout;
 keep it that way.
 
+## Native build
+
+`dotnet publish` compiles with Native AOT (settings and reasons are in the csproj); `dotnet run`
+and the unit tests do not, so a green suite says nothing about what only breaks in the shipped
+binary. GodotManager.AppTests does.
+
+- JSON types go in `Infrastructure/GodmanJson.cs`. The reflection serializer is off in the app.
+- No `ComImport`, `dynamic` or runtime code generation.
+- `TrimMode=partial` keeps commands and settings, which Spectre.Console.Cli finds by reflection.
+  The publish warnings from Spectre.Console.Cli itself are expected; any other one is not.
+- Cultures do not exist (`InvariantGlobalization`): `new CultureInfo("cs")` throws.
+
 ## Elevation / re-entry pattern
 
 Global-scope `install`, `activate`, `clean`, `remove`, and `deactivate` need admin

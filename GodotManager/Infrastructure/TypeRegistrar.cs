@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console.Cli;
+using System.Diagnostics.CodeAnalysis;
 
 namespace GodotManager.Infrastructure;
 
@@ -17,6 +18,7 @@ internal sealed class TypeRegistrar : ITypeRegistrar
         return new TypeResolver(_services.BuildServiceProvider());
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "TrimMode=partial keeps every type registered here.")]
     public void Register(Type service, Type implementation)
     {
         _services.AddSingleton(service, implementation);
@@ -42,6 +44,7 @@ internal sealed class TypeResolver : ITypeResolver, IDisposable
         _provider = provider;
     }
 
+    [UnconditionalSuppressMessage("Trimming", "IL2067", Justification = "TrimMode=partial keeps every type resolved here.")]
     public object? Resolve(Type? type)
     {
         if (type is null) return null;
