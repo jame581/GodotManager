@@ -12,11 +12,7 @@ BuildArch:      x86_64
 AutoReqProv:    no
 
 Requires:       glibc
-Requires:       libgcc
 Requires:       openssl-libs
-Requires:       libstdc++
-Requires:       libicu
-Requires:       zlib
 
 %description
 godman is a .NET console/TUI tool to install, manage, and activate

@@ -23,10 +23,11 @@ godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage
 
 ### Prerequisites
 
-**Pre-built releases** are self-contained — no runtime needed. Just download and run.
+**Pre-built releases** are one native executable — no runtime needed. Just download and run. On Linux they need glibc 2.34 or newer (Ubuntu 22.04, Debian 12, Fedora 35, RHEL 9).
 
 **Building from source** requires:
 * [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download)
+* Only for `dotnet publish`, which compiles to native code: `clang` and the zlib headers on Linux, or Visual Studio's "Desktop development with C++" on Windows ([details](https://learn.microsoft.com/dotnet/core/deploying/native-aot/#prerequisites)). It builds for the operating system it runs on.
 
 ## Screenshots
 
@@ -221,8 +222,7 @@ dotnet test -v detailed
 
 **Testing the published app** (`GodotManager.AppTests`, not part of the solution):
 ```bash
-dotnet publish GodotManager/GodotManager.csproj -c Release -r linux-x64 --self-contained true \
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish GodotManager/GodotManager.csproj -c Release -r linux-x64 -o publish
 GODMAN_BIN="$PWD/publish/godman" dotnet test GodotManager.AppTests
 ```
 This stays inside a temporary directory. Two more groups are skipped unless asked for:

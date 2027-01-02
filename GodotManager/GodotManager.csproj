@@ -18,6 +18,30 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
+  <PropertyGroup>
+    <!-- `dotnet publish` makes one native executable: no runtime to unpack, no JIT at startup. -->
+    <PublishAot>true</PublishAot>
+    <!-- Keeps whole every library that does not declare itself trimmable. Spectre.Console.Cli
+         creates commands and reads their settings by reflection, which full trimming breaks. -->
+    <TrimMode>partial</TrimMode>
+    <!-- All output is English, and loading ICU took two thirds of the startup time. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <CopyOutputSymbolsToPublishDirectory>false</CopyOutputSymbolsToPublishDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Syntax highlighting that Terminal.Gui brings along and godman never uses: trimmed
+         although these libraries do not declare that they support it. -->
+    <TrimmableAssembly Include="TextMateSharp;TextMateSharp.Grammars" />
+  </ItemGroup>
+
+  <!-- Its native half would otherwise ship as a second file. -->
+  <Target Name="DropSyntaxHighlightingLibrary" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(Filename)').EndsWith('onigwrap'))" />
+    </ItemGroup>
+  </Target>
+
   <ItemGroup>
     <None Include="..\README.md">
       <Pack>True</Pack>

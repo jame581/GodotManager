@@ -5,6 +5,7 @@ using GodotManager.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 using Spectre.Console.Cli;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading;
 
 var diagnostics = new DiagnosticContext();
@@ -27,7 +28,7 @@ services.AddSingleton<GodotVersionFetcher>();
 services.AddSingleton<UpdateChecker>();
 
 var registrar = new TypeRegistrar(services);
-var app = new CommandApp(registrar);
+var app = CreateApp(registrar);
 
 app.Configure(config =>
 {
@@ -86,3 +87,8 @@ catch (System.Exception ex)
     AnsiConsole.WriteException(ex, ExceptionFormats.ShortenEverything | ExceptionFormats.ShowLinks);
     return -1;
 }
+
+// TrimMode=partial keeps this assembly and Spectre.Console.Cli whole (see the csproj), and
+// GodotManager.AppTests runs the commands in the native build.
+[UnconditionalSuppressMessage("AOT", "IL3050", Justification = "Checked by GodotManager.AppTests.")]
+static CommandApp CreateApp(ITypeRegistrar registrar) => new(registrar);
