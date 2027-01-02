@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Tests of the published godman binary, run from outside like a user would. It has no
+    reference to the app and is not in the solution: it needs GODMAN_BIN. See CLAUDE.md.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <!-- CA1416: every registry call sits behind the Windows platform class. -->
+    <NoWarn>$(NoWarn);xUnit1051;CA1416</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="Porta.Pty" Version="2.2.8" />
+    <PackageReference Include="xunit.v3.mtp-off" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+name: Test the published godman
+description: Runs GodotManager.AppTests against ./publish, including installs on the runner itself.
+
+inputs:
+  version:
+    description: Version the binary must report. Empty skips that comparison.
+    default: ""
+  downloads:
+    description: "'true' also installs real Godot builds from the official servers."
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    - name: Test the published app
+      shell: bash
+      env:
+        GODMAN_BIN: ${{ github.workspace }}/publish/godman${{ runner.os == 'Windows' && '.exe' || '' }}
+        GODMAN_EXPECTED_VERSION: ${{ inputs.version }}
+        GODMAN_TEST_MACHINE: "1"
+        GODMAN_TEST_DOWNLOADS: ${{ inputs.downloads == 'true' && '1' || '0' }}
+      run: dotnet test GodotManager.AppTests -v minimal
