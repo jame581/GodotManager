@@ -59,6 +59,26 @@ public class GodotExecutableLocatorTests
         finally { Directory.Delete(root, true); }
     }
 
+    [Theory]
+    [InlineData("Godot.app")]
+    [InlineData("Godot_mono.app")]
+    public void Find_MacApp_ReturnsTheProgramInside(string name)
+    {
+        var root = NewDir();
+        try
+        {
+            var app = Path.Combine(root, name);
+            var exe = Path.Combine(app, "Contents", "MacOS", "Godot");
+            Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+            File.WriteAllText(exe, "");
+
+            Assert.Equal(exe, GodotExecutableLocator.Find(root, windows: false));
+            Assert.Equal(app, GodotExecutableLocator.BundleOf(exe));
+            Assert.Null(GodotExecutableLocator.BundleOf(Path.Combine(root, "Godot")));
+        }
+        finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public void Find_PrefersTheGuiBinaryOverTheConsoleVariant()
     {

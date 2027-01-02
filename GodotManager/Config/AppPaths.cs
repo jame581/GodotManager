@@ -94,6 +94,19 @@ internal sealed class AppPaths
     private readonly IReadOnlyList<string> _legacyGlobalRegistryFiles;
     private readonly IReadOnlyList<(string Path, string Description)> _legacyPaths;
 
+    /// <summary>
+    /// The home directory to work in. Linux's sudo points HOME at root's home, and godman's
+    /// advice and registry handling rely on that; the sudo on macOS keeps the user's, where
+    /// a <c>sudo godman install</c> would leave root-owned files the user can no longer
+    /// write. So under sudo on macOS this is root's home as well.
+    /// </summary>
+    public static string UserHome { get; } =
+        OperatingSystem.IsMacOS()
+        && Environment.IsPrivilegedProcess
+        && !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SUDO_UID"))
+            ? "/var/root"
+            : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+
     public AppPaths() : this(applySideEffects: true)
     {
     }
@@ -190,7 +203,7 @@ internal sealed class AppPaths
         }
         else
         {
-            var defaultHome = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            var defaultHome = UserHome;
             var home = overrideBase ?? defaultHome;
             _homeRooted = System.IO.Path.IsPathRooted(home);
             var globalPrefix = overrideGlobalBase ?? DefaultLinuxGlobalPrefix;
@@ -304,7 +317,8 @@ internal sealed class AppPaths
 
     /// <summary>
     /// Where godman writes each install's launcher entry: an XDG <c>applications/</c>
-    /// directory on Linux, godman's own Start Menu folder on Windows. Not created here --
+    /// directory on Linux, godman's own Start Menu folder on Windows, godman's own folder in
+    /// Applications on macOS. Not created here --
     /// <see cref="Services.LauncherService"/> creates it on first write, since the global
     /// one needs privileges most runs do not have.
     /// </summary>
@@ -313,7 +327,7 @@ internal sealed class AppPaths
         return scope == InstallScope.Global ? _globalLauncherDirectory : _userLauncherDirectory;
     }
 
-    /// <summary>The icon the Linux <c>.desktop</c> entries point at; null on Windows.</summary>
+    /// <summary>The icon the Linux <c>.desktop</c> entries point at; null on Windows and macOS.</summary>
     public string? GetLauncherIconPath(InstallScope scope)
     {
         return scope == InstallScope.Global ? _globalLauncherIconPath : _userLauncherIconPath;
@@ -644,6 +658,14 @@ internal sealed class AppPaths
                     null, null, desktop);
         }
 
+        if (OperatingSystem.IsMacOS())
+        {
+            // Apps carry their own icon, so no icon path on macOS either.
+            return (System.IO.Path.Combine(root is null ? System.IO.Path.Combine(UserHome, "Applications") : System.IO.Path.Combine(root, "user"), LinuxFolderName),
+                    System.IO.Path.Combine(root is null ? "/Applications" : System.IO.Path.Combine(root, "global"), LinuxFolderName),
+                    null, null, System.IO.Path.Combine(root ?? UserHome, "Desktop"));
+        }
+
         string userDataDir;
         string globalDataDir;
         if (root is not null)
@@ -656,7 +678,7 @@ internal sealed class AppPaths
             var xdgDataHome = Environment.GetEnvironmentVariable("XDG_DATA_HOME");
             userDataDir = !string.IsNullOrEmpty(xdgDataHome) && System.IO.Path.IsPathRooted(xdgDataHome)
                 ? xdgDataHome
-                : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".local", "share");
+                : System.IO.Path.Combine(UserHome, ".local", "share");
             // On the default XDG_DATA_DIRS (/usr/local/share:/usr/share) regardless of
             // GODMAN_GLOBAL_ROOT -- a custom install prefix is not a place GNOME looks.
             globalDataDir = "/usr/local/share";
@@ -666,7 +688,7 @@ internal sealed class AppPaths
                 System.IO.Path.Combine(globalDataDir, "applications"),
                 LauncherIconPath(userDataDir),
                 LauncherIconPath(globalDataDir),
-                System.IO.Path.Combine(root ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop"));
+                System.IO.Path.Combine(root ?? UserHome, "Desktop"));
     }
 
     private static string LauncherIconPath(string dataDir) =>

@@ -29,7 +29,9 @@ public static class MockArchiveFactory
 
         using (var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create))
         {
-            var exeName = OperatingSystem.IsWindows() ? "Godot.exe" : "godot";
+            var exeName = OperatingSystem.IsWindows() ? "Godot.exe"
+                : OperatingSystem.IsMacOS() ? "Godot.app/Contents/MacOS/Godot"
+                : "godot";
             WriteEntry(archive, exeName, "Mock Godot binary");
             WriteEntry(archive, "README.txt", "Mock Godot Engine");
 

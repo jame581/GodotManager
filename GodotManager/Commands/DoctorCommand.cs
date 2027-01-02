@@ -225,6 +225,14 @@ internal sealed class DoctorCommand : AsyncCommand<DoctorCommand.Settings>
             }
         }
 
+        // ~/.local/bin is on no Mac's PATH unless someone put it there.
+        if (OperatingSystem.IsMacOS() && !(Environment.GetEnvironmentVariable("PATH") ?? "").Split(':').Contains(_paths.GetShimDirectory(scope)))
+        {
+            var shimDir = _paths.GetShimDirectory(scope);
+            AnsiConsole.MarkupLineInterpolated($"[yellow]Shim directory NOT in PATH[/]: {shimDir}");
+            AnsiConsole.MarkupLineInterpolated($"[grey]  Add this line to ~/.zshrc, then open a new terminal: export PATH=\"{shimDir}:$PATH\"[/]");
+        }
+
         // Check for leftover legacy paths that should have been migrated
         var legacyPaths = _paths.GetLegacyPaths();
         var relocations = _paths.GetInstallRootRelocations();

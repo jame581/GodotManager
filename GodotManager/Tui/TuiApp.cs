@@ -60,7 +60,7 @@ internal sealed class TuiApp
         _app = app;
 
         var screen = new TuiScreen(
-            VersionCommand.GodmanVersion, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
+            VersionCommand.GodmanVersion, AppPaths.UserHome);
         var window = new Window { BorderStyle = LineStyle.None };
         _view = new ScreenView(
             (width, height) => screen.Draw(_model, width, height),
@@ -336,8 +336,8 @@ internal sealed class TuiApp
             : $"No clipboard found. Quit godman to see the {what}");
     }
 
-    private bool CopyToClipboard(string text) => OperatingSystem.IsLinux()
-        ? LinuxClipboard.TryCopy(text)
+    private bool CopyToClipboard(string text) => !OperatingSystem.IsWindows()
+        ? UnixClipboard.TryCopy(text)
         : _app?.Clipboard?.TrySetClipboardData(text) ?? false;
 
     private async Task ActivateAsync(InstallEntry selected)
@@ -535,7 +535,7 @@ internal sealed class TuiApp
 
     private async Task InstallAsync(InstallChoice choice, CancellationToken cancellationToken)
     {
-        var platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        var platform = HostPlatform.Current;
         if (!_urlBuilder.TryBuildUri(choice.Version, choice.Edition, platform, out var uri, out var error))
         {
             throw new InvalidOperationException($"Could not build the download address: {error}");

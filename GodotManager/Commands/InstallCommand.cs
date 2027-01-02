@@ -243,7 +243,7 @@ internal sealed class InstallCommand : AsyncCommand<InstallCommand.Settings>
         public InstallEdition Edition { get; set; } = InstallEdition.Standard;
 
         [CommandOption("-p|--platform <PLATFORM>")]
-        public InstallPlatform Platform { get; set; } = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux;
+        public InstallPlatform Platform { get; set; } = HostPlatform.Current;
 
         [CommandOption("-s|--scope <SCOPE>")]
         [Description("Install scope: User or Global. Global requires administrator privileges.")]
@@ -262,7 +262,7 @@ internal sealed class InstallCommand : AsyncCommand<InstallCommand.Settings>
         public bool Activate { get; set; }
 
         [CommandOption("--no-shortcut")]
-        [Description("Do not add an application-launcher entry (Start Menu on Windows, app menu on Linux).")]
+        [Description("Do not add an application-launcher entry (Start Menu on Windows, app menu on Linux, Applications folder on macOS).")]
         public bool NoShortcut { get; set; }
 
         [CommandOption("--force")]

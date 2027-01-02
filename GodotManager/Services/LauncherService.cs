@@ -7,7 +7,8 @@ namespace GodotManager.Services;
 
 /// <summary>
 /// Owns every application-launcher file godman writes for an install: an XDG
-/// <c>.desktop</c> entry on Linux, a Start Menu <c>.lnk</c> on Windows, plus the
+/// <c>.desktop</c> entry on Linux, a Start Menu <c>.lnk</c> on Windows, a clone of the app
+/// in Applications on macOS, plus the
 /// optional Windows desktop shortcut. One entry per installed version, created on
 /// install and deleted on remove/clean.
 ///
@@ -45,6 +46,12 @@ internal sealed class LauncherService
                 return;
             }
 
+            if (OperatingSystem.IsMacOS())
+            {
+                CloneApp(exe, entryPath);
+                return;
+            }
+
             var iconPath = _paths.GetLauncherIconPath(entry.Scope)!;
             WriteIcon(iconPath);
             File.WriteAllText(entryPath, BuildDesktopFile(entry, exe, iconPath));
@@ -52,6 +59,40 @@ internal sealed class LauncherService
         catch (Exception ex)
         {
             _diagnostics?.Warn($"Failed to create launcher entry for {entry.Version}: {ex.Message}");
+        }
+    }
+
+    /// <summary>
+    /// The entry on macOS is the app itself: Spotlight ignores symbolic links, and a launcher
+    /// script would lose Godot's signature and icon. On APFS the clone shares its storage with
+    /// the install. An existing one is left alone: it cannot go stale (a reinstall deletes it
+    /// first), and Godot may be running from it.
+    /// </summary>
+    private static void CloneApp(string executable, string entryPath)
+    {
+        if (Directory.Exists(entryPath))
+        {
+            return;
+        }
+
+        var app = GodotExecutableLocator.BundleOf(executable)
+            ?? throw new InvalidOperationException($"{executable} is not inside a Mac app.");
+
+        // Hidden until complete, so a failed copy never looks like an entry.
+        var partial = Path.Combine(Path.GetDirectoryName(entryPath)!, $".{Guid.NewGuid():N}");
+        try
+        {
+            MacTools.RunAsync("/bin/cp", ["-cR", app, partial]).GetAwaiter().GetResult();
+            Directory.Move(partial, entryPath);
+        }
+        catch
+        {
+            if (Directory.Exists(partial))
+            {
+                Directory.Delete(partial, recursive: true);
+            }
+
+            throw;
         }
     }
 
@@ -113,13 +154,13 @@ internal sealed class LauncherService
         }
     }
 
-    public bool Exists(InstallEntry entry) => entry.LauncherEntry != false && File.Exists(GetEntryPath(entry, _paths));
+    public bool Exists(InstallEntry entry) => entry.LauncherEntry != false && Path.Exists(GetEntryPath(entry, _paths));
 
     /// <summary>
     /// Removes every launcher file godman owns in <paramref name="scope"/>. On Linux the
     /// <c>applications/</c> directory is shared with every other app, so only files with
-    /// godman's prefix are touched. On Windows the Start Menu folder is godman's own and
-    /// goes whole; the desktop is not ours, so only the exact names of
+    /// godman's prefix are touched. On Windows the Start Menu folder, and on macOS the one in
+    /// Applications, is godman's own and goes whole; the desktop is not ours, so only the exact names of
     /// <paramref name="installs"/> are deleted there.
     /// </summary>
     public IReadOnlyList<string> DeleteAll(InstallScope scope, IEnumerable<InstallEntry> installs)
@@ -129,14 +170,17 @@ internal sealed class LauncherService
 
         try
         {
-            if (OperatingSystem.IsWindows())
+            if (OwnsDirectory)
             {
                 if (Directory.Exists(dir))
                 {
                     Directory.Delete(dir, recursive: true);
                     removed.Add(dir);
                 }
+            }
 
+            if (OperatingSystem.IsWindows())
+            {
                 foreach (var entry in installs.Where(x => x.Scope == scope))
                 {
                     var shortcut = GetDesktopShortcutPath(entry, _paths);
@@ -146,7 +190,7 @@ internal sealed class LauncherService
                     }
                 }
             }
-            else
+            else if (!OwnsDirectory)
             {
                 if (Directory.Exists(dir))
                 {
@@ -178,7 +222,7 @@ internal sealed class LauncherService
     /// The godman launcher files <see cref="DeleteAll"/> would target that are still
     /// on disk -- after a DeleteAll, the ones it could not remove (an unprivileged
     /// clean against the global directory). Same selection as DeleteAll: Linux the
-    /// prefixed <c>.desktop</c> files plus the icon, Windows the Start Menu folder.
+    /// prefixed <c>.desktop</c> files plus the icon, elsewhere godman's whole folder.
     /// Returned rather than reported: the caller owns the output. Best-effort; a
     /// directory it cannot even enumerate yields an empty list.
     /// </summary>
@@ -189,7 +233,7 @@ internal sealed class LauncherService
 
         try
         {
-            if (OperatingSystem.IsWindows())
+            if (OwnsDirectory)
             {
                 if (Directory.Exists(dir))
                 {
@@ -218,6 +262,12 @@ internal sealed class LauncherService
         return remaining;
     }
 
+    /// <summary>
+    /// Whether the launcher directory is godman's alone. There entries carry readable names,
+    /// which can clash (<see cref="ChooseEntryFileName"/>); on Linux it is shared.
+    /// </summary>
+    internal static bool OwnsDirectory => !OperatingSystem.IsLinux();
+
     internal static string DisplayName(InstallEntry entry) => $"Godot {entry.Version} ({entry.Edition})";
 
     /// <summary>
@@ -239,36 +289,38 @@ internal sealed class LauncherService
     internal static string GetEntryPath(InstallEntry entry, AppPaths paths) =>
         Path.Combine(
             paths.GetLauncherDirectory(entry.Scope),
-            OperatingSystem.IsWindows() ? StartMenuFileName(entry) : BuildDesktopFileName(entry));
+            OwnsDirectory ? EntryFileName(entry) : BuildDesktopFileName(entry));
 
     /// <summary>
-    /// The Start Menu file name: the one recorded for this entry, or the plain one built from
+    /// The Start Menu or Applications file name: the one recorded for this entry, or the plain one built from
     /// its version and edition (see <see cref="InstallEntry.LauncherFileName"/>).
     /// </summary>
-    internal static string StartMenuFileName(InstallEntry entry) =>
-        entry.LauncherFileName ?? PlainStartMenuFileName(entry);
+    internal static string EntryFileName(InstallEntry entry) =>
+        entry.LauncherFileName ?? PlainEntryFileName(entry);
 
-    private static string PlainStartMenuFileName(InstallEntry entry) => DisplayName(entry) + ".lnk";
+    private static string PlainEntryFileName(InstallEntry entry) => DisplayName(entry) + EntryExtension;
+
+    internal static string EntryExtension => OperatingSystem.IsMacOS() ? ".app" : ".lnk";
 
     /// <summary>
-    /// The name to record for <paramref name="entry"/>'s Start Menu shortcut: null (the plain
+    /// The name to record for <paramref name="entry"/>'s launcher entry: null (the plain
     /// name) unless another install in the same scope, one that has a shortcut, already holds
     /// it, in which case the entry's short id disambiguates. Pure and platform-independent so
-    /// it can be tested anywhere; the caller stores the result on Windows only. Decided once,
+    /// it can be tested anywhere; the caller stores the result only where <see cref="OwnsDirectory"/>. Decided once,
     /// at install time, and recorded: the name cannot be recomputed from the siblings later,
     /// because removing the first install would then rename the second's shortcut out from
     /// under it.
     /// </summary>
-    internal static string? ChooseStartMenuFileName(InstallEntry entry, IEnumerable<InstallEntry> installs)
+    internal static string? ChooseEntryFileName(InstallEntry entry, IEnumerable<InstallEntry> installs)
     {
-        var plain = PlainStartMenuFileName(entry);
+        var plain = PlainEntryFileName(entry);
         var taken = installs.Any(other =>
             other.Id != entry.Id
             && other.Scope == entry.Scope
             && other.LauncherEntry != false
-            && string.Equals(StartMenuFileName(other), plain, StringComparison.OrdinalIgnoreCase));
+            && string.Equals(EntryFileName(other), plain, StringComparison.OrdinalIgnoreCase));
 
-        return taken ? $"{DisplayName(entry)} ({entry.Id.ToString("N")[..8]}).lnk" : null;
+        return taken ? $"{DisplayName(entry)} ({entry.Id.ToString("N")[..8]}){EntryExtension}" : null;
     }
 
     private static string GetDesktopShortcutPath(InstallEntry entry, AppPaths paths) =>
@@ -333,6 +385,12 @@ internal sealed class LauncherService
     {
         try
         {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, recursive: true);
+                return true;
+            }
+
             if (!File.Exists(path))
             {
                 return false;

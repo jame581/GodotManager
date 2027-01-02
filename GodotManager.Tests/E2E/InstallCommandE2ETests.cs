@@ -1,3 +1,4 @@
+using GodotManager.Domain;
 using GodotManager.Tests.Helpers;
 using Spectre.Console;
 using System;
@@ -47,7 +48,7 @@ public class InstallCommandE2ETests : IDisposable
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var app = CliTestHarness.Create(_fixture);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
         var result = await app.RunAsync(
             ["install", "--version", "4.5.1", "--archive", mockArchive, "--platform", platform]);
 
@@ -68,7 +69,7 @@ public class InstallCommandE2ETests : IDisposable
         var httpClient = new HttpClient(new MockFileHttpHandler(mockArchive));
         var app = CliTestHarness.Create(_fixture, httpClient);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
         var result = await app.RunAsync(
             ["install", "--version", "4.5.1", "--url", "http://test.com/godot.zip", "--platform", platform]);
 
@@ -97,7 +98,7 @@ public class InstallCommandE2ETests : IDisposable
         AnsiConsole.Console = app.Console;
         try
         {
-            var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+            var platform = HostPlatform.Current.ToString().ToLowerInvariant();
             var result = await app.RunAsync(["install", "--version", "4.5.1", "--platform", platform]);
 
             Assert.Equal(0, result.ExitCode);
@@ -148,7 +149,7 @@ public class InstallCommandE2ETests : IDisposable
         AnsiConsole.Console = app.Console;
         try
         {
-            var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+            var platform = HostPlatform.Current.ToString().ToLowerInvariant();
             var result = await app.RunAsync(["install", "--version", "4.5.1", "--platform", platform]);
 
             Assert.Equal(0, result.ExitCode);
@@ -177,7 +178,7 @@ public class InstallCommandE2ETests : IDisposable
         AnsiConsole.Console = app.Console;
         try
         {
-            var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+            var platform = HostPlatform.Current.ToString().ToLowerInvariant();
             var result = await app.RunAsync(
                 ["install", "--version", "4.5.1", "--url", "https://test.invalid/godot.zip", "--platform", platform]);
 
@@ -211,7 +212,7 @@ public class InstallCommandE2ETests : IDisposable
         AnsiConsole.Console = app.Console;
         try
         {
-            var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+            var platform = HostPlatform.Current.ToString().ToLowerInvariant();
             var result = await app.RunAsync(["install", "--version", "4.5.1", "--platform", platform]);
 
             Assert.Equal(0, result.ExitCode);
@@ -267,7 +268,7 @@ public class InstallCommandE2ETests : IDisposable
         AnsiConsole.Console = app.Console;
         try
         {
-            var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+            var platform = HostPlatform.Current.ToString().ToLowerInvariant();
             var result = await app.RunAsync(
                 ["install", "--version", "4.5.1", "--url", "https://test.invalid/godot.zip", "--platform", platform]);
 
@@ -351,7 +352,7 @@ public class InstallCommandE2ETests : IDisposable
         var mockArchive = MockArchiveFactory.CreateMockGodotArchive();
         var app = CliTestHarness.Create(_fixture);
 
-        var platform = OperatingSystem.IsWindows() ? "windows" : "linux";
+        var platform = HostPlatform.Current.ToString().ToLowerInvariant();
         var result = await app.RunAsync(
             ["install", "--version", "4.5.1", "--archive", mockArchive, "--platform", platform, "--activate"]);
 

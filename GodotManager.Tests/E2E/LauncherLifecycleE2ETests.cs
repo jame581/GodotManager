@@ -15,7 +15,7 @@ public class LauncherLifecycleE2ETests : IDisposable
     private readonly GodmanTestFixture _fixture = new();
     public void Dispose() => _fixture.Dispose();
 
-    private static string Platform => OperatingSystem.IsWindows() ? "windows" : "linux";
+    private static string Platform => HostPlatform.Current.ToString().ToLowerInvariant();
 
     private async Task<InstallEntry> InstallAsync(string version, params string[] extra)
     {

@@ -19,7 +19,7 @@ internal static class InstallEntryFactory
         {
             Version = version,
             Edition = edition,
-            Platform = OperatingSystem.IsWindows() ? InstallPlatform.Windows : InstallPlatform.Linux,
+            Platform = HostPlatform.Current,
             Scope = scope,
             Path = path ?? $"/tmp/godman-test/{Guid.NewGuid():N}",
             Checksum = checksum
