@@ -46,7 +46,7 @@ internal static class ElevatedDeactivator
     public static async Task<ElevatedOperationResult> RunAsync(
         Guid id, CancellationToken cancellationToken = default)
     {
-        var json = JsonSerializer.Serialize(new ElevatedDeactivatePayloadDto(id));
+        var json = JsonSerializer.Serialize(new ElevatedDeactivatePayloadDto(id), GodmanJson.Default.ElevatedDeactivatePayloadDto);
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
         var args = Environment.GetCommandLineArgs();

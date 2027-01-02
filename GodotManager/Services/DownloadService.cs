@@ -545,7 +545,7 @@ internal sealed class DownloadService
                 return null;
             }
 
-            var loaded = JsonSerializer.Deserialize<DownloadCacheMeta>(File.ReadAllText(metaPath));
+            var loaded = JsonSerializer.Deserialize(File.ReadAllText(metaPath), GodmanJson.Default.DownloadCacheMeta);
             return loaded is not null && string.Equals(loaded.Url, uri.AbsoluteUri, StringComparison.Ordinal)
                 ? loaded
                 : null;
@@ -561,7 +561,7 @@ internal sealed class DownloadService
     {
         try
         {
-            File.WriteAllText(metaPath, JsonSerializer.Serialize(meta));
+            File.WriteAllText(metaPath, JsonSerializer.Serialize(meta, GodmanJson.Default.DownloadCacheMeta));
         }
         catch (Exception ex)
         {

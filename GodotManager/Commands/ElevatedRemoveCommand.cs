@@ -1,3 +1,4 @@
+using GodotManager.Infrastructure;
 using GodotManager.Services;
 using Spectre.Console;
 using Spectre.Console.Cli;
@@ -38,7 +39,7 @@ internal sealed class ElevatedRemoveCommand : AsyncCommand<ElevatedRemoveCommand
         try
         {
             var json = Encoding.UTF8.GetString(Convert.FromBase64String(settings.Payload));
-            payload = JsonSerializer.Deserialize<ElevatedRemovePayloadDto>(json);
+            payload = JsonSerializer.Deserialize(json, GodmanJson.Default.ElevatedRemovePayloadDto);
         }
         catch (Exception ex)
         {

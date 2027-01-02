@@ -658,7 +658,7 @@ internal sealed class InstallerService
     {
         var payload = BuildElevatedPayload(request);
 
-        var json = JsonSerializer.Serialize(payload);
+        var json = JsonSerializer.Serialize(payload, GodmanJson.Default.ElevatedInstallPayload);
         var encoded = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
 
         var args = Environment.GetCommandLineArgs();

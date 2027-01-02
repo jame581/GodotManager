@@ -27,11 +27,6 @@ internal sealed class RegistryService
     private readonly AppPaths _paths;
     private readonly DiagnosticContext? _diagnostics;
     private readonly Func<bool> _isPrivilegedProcess;
-    private readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
-    };
 
     public RegistryService(AppPaths paths, DiagnosticContext? diagnostics = null, Func<bool>? isPrivilegedProcess = null)
     {
@@ -189,7 +184,7 @@ internal sealed class RegistryService
             var byId = new Dictionary<Guid, string>();
             foreach (var entry in entries)
             {
-                byId.TryAdd(entry.Id, JsonSerializer.Serialize(entry, _jsonOptions));
+                byId.TryAdd(entry.Id, JsonSerializer.Serialize(entry, GodmanFileJson.Default.InstallEntry));
             }
 
             return byId;
@@ -368,7 +363,7 @@ internal sealed class RegistryService
         }
 
         await using var stream = File.OpenRead(path);
-        return await JsonSerializer.DeserializeAsync<InstallRegistry>(stream, _jsonOptions, cancellationToken)
+        return await JsonSerializer.DeserializeAsync(stream, GodmanFileJson.Default.InstallRegistry, cancellationToken)
                ?? new InstallRegistry();
     }
 
@@ -381,7 +376,7 @@ internal sealed class RegistryService
         }
 
         await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, registry, _jsonOptions, cancellationToken);
+        await JsonSerializer.SerializeAsync(stream, registry, GodmanFileJson.Default.InstallRegistry, cancellationToken);
     }
 
     /// <summary>
