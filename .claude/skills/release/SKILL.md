@@ -8,7 +8,7 @@ argument-hint: <X.Y.Z>
 # Release godman
 
 Pushing a `v*` tag is the publish step, and it cannot be taken back: `release.yml`
-builds the win-x64/linux-x64 archives, creates the GitHub release (which `install.sh`
+builds the Windows, Linux and macOS archives, creates the GitHub release (which `install.sh`
 immediately serves as "latest"), and opens a WinGet PR. Confirm with the user before
 pushing the tag.
 
@@ -29,6 +29,10 @@ pushing the tag.
   this job (komac: "Ref cannot be created: failed to create branch" in the `winget-pkgs`
   fork). The GitHub release does not depend on it; re-run only that job.
 
+- **macOS is announced with its first release.** Until then README.md has a "macOS: not
+  released yet" section and "(from the next release)" in a heading, and its intro and
+  `docs/index.html` (live on merge) name only Linux and Windows. Change them after the release.
+
 ## Steps
 
 1. On the release branch (`feature/release-X.Y.Z`), set both in `GodotManager/GodotManager.csproj`:
@@ -39,4 +43,5 @@ pushing the tag.
 4. Merge the PR to `main` (`gh pr merge --rebase`), then `git checkout main && git pull`.
 5. **Ask the user**, then: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 6. `gh run watch` on the `release` run; confirm `gh release view vX.Y.Z` lists
-   `godman-windows-x64-X.Y.Z.zip`, `godman-linux-x64-X.Y.Z.tar.gz`, and checksums.
+   `godman-windows-x64-X.Y.Z.zip`, `godman-linux-x64-X.Y.Z.tar.gz`, `godman-macos-arm64-X.Y.Z.tar.gz`,
+   `godman-macos-x64-X.Y.Z.tar.gz`, and checksums.

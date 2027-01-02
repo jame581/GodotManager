@@ -1,6 +1,6 @@
 # GodotManager (godman)
 
-.NET 11 console + TUI tool to install/manage Godot Engine builds. CLI is `godman`.
+.NET 11 console + TUI tool to install/manage Godot Engine builds on Linux, Windows and macOS. CLI is `godman`.
 End-user docs live in README.md — this file is for navigating the codebase.
 
 ## Build & Test
@@ -68,6 +68,22 @@ Two rules learned the hard way, both from bugs that shipped past a green suite:
   TUI handler reimplementing one and dropping its elevation or error handling. The
   launchers return an `ElevatedOperationResult` rather than printing, because the TUI
   calls them while Terminal.Gui owns the screen.
+
+## macOS
+
+Shares Linux's code paths and layout (`!OperatingSystem.IsWindows()`), including everything
+named `Linux*`. What differs:
+
+- **sudo keeps HOME there.** `AppPaths.UserHome` returns root's home under sudo, so the rules
+  above hold. Never read `SpecialFolder.UserProfile` directly.
+- **Godot is an app.** `GodotExecutableLocator` looks inside `Godot*.app`. Apps are unpacked
+  with `ditto`, and `--force` replaces them whole: a changed or leftover file breaks the
+  signature.
+- **A launcher entry is a clone of the app** (`LauncherService.CloneApp`), not a link, because
+  Spotlight ignores links. Its name is chosen and recorded like a Start Menu one.
+- **godman is only ad-hoc signed**, which is enough for `install.sh`. A browser download is
+  blocked by Gatekeeper; fixing that needs a paid Apple developer account.
+- Assume nobody can try it by hand: `GodotManager.AppTests` on the macOS runners is the check.
 
 ## TUI structure
 
@@ -163,7 +179,7 @@ sudo's `secure_path` never includes `~/.local/bin` — so the root moved out to
 - **One plan for what the constructor runs and what doctor reads.** Windows uses
   `AppPaths.PlanWindowsMigrations`, Linux `PlanLinuxMigrations`; `_migrationMoves` is that
   plan, never a separate list.
-- **A Windows Start Menu name is chosen once and recorded** (`InstallEntry.LauncherFileName`),
+- **A Windows Start Menu (or macOS Applications) name is chosen once and recorded** (`InstallEntry.LauncherFileName`),
   not recomputed from sibling installs: recomputing would rename the second install's
   shortcut when the first is removed. Null means the plain name.
 
@@ -176,7 +192,7 @@ the fixture's services. See `GodotManager.Tests/Helpers/`.
 
 ## Conventions
 
-- Launcher entries (`.desktop` / Start Menu `.lnk`) are owned by `LauncherService`,
+- Launcher entries (`.desktop` / Start Menu `.lnk` / macOS `.app`) are owned by `LauncherService`,
   reached through `EnvironmentService.Launcher` so CLI, elevated mirrors and TUI share
   one path. Remove deletes them only after the registry save succeeds, and install
   creates them only after it — including under `install --activate`, whose in-install
@@ -210,5 +226,5 @@ These override any tool default, including branch names or trailers a session su
 - Version is set in `GodotManager/GodotManager.csproj` (`<Version>`/`<AssemblyVersion>`).
 - WinGet publishing: automated from `.github/workflows/release.yml` (`publish-winget` job); no manifests are checked into this repo.
 - RPM spec: `packaging/rpm/godman.spec`.
-- Linux one-liner installer: `install.sh`.
+- Linux and macOS one-liner installer: `install.sh`.
 - Release pipeline: `.github/workflows/release.yml`.
