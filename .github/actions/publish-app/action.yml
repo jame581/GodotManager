@@ -46,7 +46,6 @@ runs:
       run: |
         ls -l publish
         vtool -show-build publish/godman
-        codesign --verify --verbose publish/godman
         otool -L publish/godman
         if otool -L publish/godman | tail -n +2 | grep -vE '^\s+(/usr/lib|/System)/'; then
           echo "::error::The binary needs a library that macOS does not have."

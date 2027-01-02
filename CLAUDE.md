@@ -81,7 +81,7 @@ named `Linux*`. What differs:
   signature.
 - **A launcher entry is a clone of the app** (`LauncherService.CloneApp`), not a link, because
   Spotlight ignores links. Its name is chosen and recorded like a Start Menu one.
-- **godman is only ad-hoc signed**, which is enough for `install.sh`. A browser download is
+- **godman has no Apple signature** (ad-hoc on Apple silicon, none on Intel), which is enough for `install.sh`. A browser download is
   blocked by Gatekeeper; fixing that needs a paid Apple developer account.
 - Assume nobody can try it by hand: `GodotManager.AppTests` on the macOS runners is the check.
 

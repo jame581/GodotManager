@@ -32,7 +32,7 @@ godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage
 ### macOS: not released yet
 
 macOS support is in the source code but in no release so far: 1.4.1 and older have no Mac
-download. The macOS notes below describe the coming one.
+download. The macOS notes below describe the coming one, which needs macOS 14 or newer.
 
 ## Screenshots
 
