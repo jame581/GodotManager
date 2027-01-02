@@ -12,6 +12,14 @@ dotnet test --filter "FullyQualifiedName~InstallerServiceIntegrationTests"
 dotnet test --filter "FullyQualifiedName~GodotManager.Tests.E2E"
 ```
 
+`GodotManager.AppTests` tests the published binary from outside: real PATH, launcher entries,
+admin rights and the TUI in a terminal. It is not in the solution and needs `GODMAN_BIN` (see
+README, "Testing the published app"). Never set `GODMAN_TEST_MACHINE=1` on a developer's
+machine: those tests install globally and run `clean`. They belong to the `app-tests` and
+`release` workflows, which share `.github/actions/publish-app` and `test-app`. A new platform
+needs a `Platform` subclass and a matrix row. The TUI test knows nothing about the layout;
+keep it that way.
+
 ## Elevation / re-entry pattern
 
 Global-scope `install`, `activate`, `clean`, `remove`, and `deactivate` need admin

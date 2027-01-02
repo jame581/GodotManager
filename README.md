@@ -197,6 +197,18 @@ dotnet test -v detailed
 - Integration tests for download/install flows with mocked HTTP
 - Cross-platform validation (Windows/Linux)
 - Isolated test environments with temporary directories
+- The published binary, run from outside: see below
+
+**Testing the published app** (`GodotManager.AppTests`, not part of the solution):
+```bash
+dotnet publish GodotManager/GodotManager.csproj -c Release -r linux-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+GODMAN_BIN="$PWD/publish/godman" dotnet test GodotManager.AppTests
+```
+This stays inside a temporary directory. Two more groups are skipped unless asked for:
+`GODMAN_TEST_DOWNLOADS=1` installs real Godot builds, and `GODMAN_TEST_MACHINE=1` installs
+into the real user and global locations, so use that one only on a throwaway machine. CI runs
+the machine tests on every pull request, and everything weekly and before a release.
 
 ## Notes
 - **Anything touching a global-scope install requires elevated privileges**, because it writes machine-wide state — the shared install root, the machine-wide registry, system environment variables, and the shared shim.

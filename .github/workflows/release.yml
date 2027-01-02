@@ -52,11 +52,18 @@ jobs:
             echo "WINGET_FILES=dist/winget/*.json" >> $GITHUB_ENV
           fi
 
-      - name: Restore
-        run: dotnet restore
-
       - name: Publish
-        run: dotnet publish GodotManager/GodotManager.csproj -c Release -r ${{ matrix.rid }} --self-contained true /p:PublishSingleFile=true /p:IncludeNativeLibrariesForSelfExtract=true /p:Version=${{ env.VERSION }} /p:AssemblyVersion=${{ env.VERSION }}.0 /p:FileVersion=${{ env.VERSION }}.0 /p:InformationalVersion=${{ env.VERSION }} -o publish
+        uses: ./.github/actions/publish-app
+        with:
+          rid: ${{ matrix.rid }}
+          version: ${{ env.VERSION }}
+
+      # A failure here stops the release: the binary tested is the one that gets packaged.
+      - name: Test the published app
+        uses: ./.github/actions/test-app
+        with:
+          version: ${{ env.VERSION }}
+          downloads: true
 
       - name: Package (zip for Windows)
         if: matrix.rid == 'win-x64'
