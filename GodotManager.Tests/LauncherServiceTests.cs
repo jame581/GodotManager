@@ -18,7 +18,11 @@ public class LauncherServiceTests : IDisposable
         var folder = dirName ?? $"Godot_v{version}-stable_linux.x86_64";
         var path = Path.Combine(_fixture.TempRoot, "installs", folder);
         InstallEntryFactory.CreateDirectory(path);
-        File.WriteAllText(Path.Combine(path, folder), "fake binary");
+        if (!OperatingSystem.IsMacOS())
+        {
+            File.WriteAllText(Path.Combine(path, folder), "fake binary");
+        }
+
         return InstallEntryFactory.Create(version: version, scope: scope, path: path);
     }
 
