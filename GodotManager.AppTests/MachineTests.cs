@@ -62,6 +62,8 @@ public class MachineTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Windows asks through UAC instead.");
         Assert.SkipWhen(Environment.IsPrivilegedProcess, "Running as root.");
+        Assert.SkipWhen(IsWritable("/usr/local/bin") && IsWritable("/usr/local/lib"),
+            "Homebrew on Intel Macs gives the user /usr/local, so no admin rights are needed.");
         using var godman = Godman.OnThisMachine();
 
         godman.Run("install", "--version", "9.9.1", "--archive", godman.Archive("9.9.1"), "--scope", "Global", "--activate")
@@ -70,6 +72,19 @@ public class MachineTests
         Assert.False(File.Exists(Platform.Current.RealGlobal.Shim));
         Assert.Empty(Godman.LauncherEntries(Platform.Current.RealGlobal));
         godman.Run("list").Ok().Says("No installs registered");
+    }
+
+    private static bool IsWritable(string directory)
+    {
+        try
+        {
+            using var probe = File.Create(Path.Combine(directory, Path.GetRandomFileName()), 1, FileOptions.DeleteOnClose);
+            return true;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            return false;
+        }
     }
 
     [Fact]
