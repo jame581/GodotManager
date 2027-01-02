@@ -23,7 +23,7 @@ internal static class ShimShadowing
 {
     /// <summary>
     /// The one shadowing check every front-end runs after a successful in-process
-    /// activation (ActivateCommand, InstallCommand, TuiApp, InstallDialog). Returns
+    /// activation (ActivateCommand, InstallCommand, TuiApp). Returns
     /// the message to show, or null when nothing outranks the activation.
     /// </summary>
     /// <remarks>

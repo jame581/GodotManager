@@ -7,16 +7,15 @@ using Xunit;
 namespace GodotManager.Tests;
 
 /// <summary>
-/// Covers the pure formatting/conversion logic InstallDialog.DoInstallAsync uses
+/// Covers the pure formatting/conversion logic TuiApp uses
 /// to drive its progress bar and completion message. Lives on the standalone
 /// InstallProgressPresentation type (GodotManager/Tui/InstallProgressPresentation.cs)
-/// rather than on InstallDialog itself: Terminal.Gui runs a module initializer the
+/// rather than on TuiApp itself: Terminal.Gui runs a module initializer the
 /// moment any type from its assembly is touched — including a Dialog subclass's own
 /// static members — and that initializer throws under the xunit test host in this
-/// environment. There is no TUI test harness in this project, and building one just
-/// for these two bugs would be overbuilt for what they are.
+/// environment. The screen itself is covered by TuiModelTests and TuiScreenTests.
 /// </summary>
-public class InstallDialogTests
+public class InstallProgressPresentationTests
 {
     [Theory]
     [InlineData(0d, 0f)]
@@ -37,50 +36,6 @@ public class InstallDialogTests
     {
         Assert.Equal(1f, InstallProgressPresentation.ToFraction(150d));
         Assert.Equal(0f, InstallProgressPresentation.ToFraction(-10d));
-    }
-
-    [Fact]
-    public void FormatProgressLabel_MidInstall_ShowsInstallingWithPercent()
-    {
-        // progress is 0..100 (not 0..1), so a threshold check written against 1.0
-        // — the bug this pins — would report "Finalizing..." starting at the very
-        // first callback instead of only once the transfer actually completes.
-        Assert.Equal("Installing... 42%", InstallProgressPresentation.FormatProgressLabel(42d));
-    }
-
-    [Fact]
-    public void FormatProgressLabel_AtOneHundred_ShowsFinalizing()
-    {
-        Assert.Equal("Finalizing...", InstallProgressPresentation.FormatProgressLabel(100d));
-    }
-
-    [Fact]
-    public void BuildCancelledStatus_ReadsDistinctlyFromFailureOrSuccess()
-    {
-        // InstallDialog.DoInstallAsync's OperationCanceledException catch (Bug C)
-        // must not read as a failure -- a user who pressed Cancel did not hit an
-        // error -- and must not read as success either.
-        var status = InstallProgressPresentation.BuildCancelledStatus();
-
-        Assert.Contains("cancel", status, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("fail", status, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("complete", status, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public void BuildCompletionStatus_WhenVerified_ReportsPlainSuccess()
-    {
-        Assert.Equal("Install complete!", InstallProgressPresentation.BuildCompletionStatus(unverified: false));
-    }
-
-    [Fact]
-    public void BuildCompletionStatus_WhenUnverified_NamesTheUnverifiedCondition()
-    {
-        // The TUI used to report success unconditionally, hiding a download that
-        // never got checked against the published sums.
-        var status = InstallProgressPresentation.BuildCompletionStatus(unverified: true);
-
-        Assert.Contains("unverified", status, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
