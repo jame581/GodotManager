@@ -155,8 +155,10 @@ internal sealed class InstallerService
             {
                 // Keeps permissions, links and empty folders, which the app's signature may
                 // cover and SharpCompress drops.
+                progress?.Invoke(0);
                 await MacTools.RunAsync("/usr/bin/ditto", ["-x", "-k", archivePath, stagingDir], cancellationToken);
                 progress?.Invoke(100);
+                cancellationToken.ThrowIfCancellationRequested();
             }
             else
             {
