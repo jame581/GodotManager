@@ -151,6 +151,10 @@ jobs:
           fi
           echo "VERSION=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
 
+      # GodMan's update check reads this file, and GitHub counts the reads.
+      - name: Write the version file
+        run: echo "$VERSION" > godman-version.txt
+
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -159,6 +163,9 @@ jobs:
             dist/**/*.tar.gz
             dist/**/*.sha256
             ${{ env.WINGET_FILES }}
+            godman-version.txt
+          # A preview must not become the latest release, which the update check offers to everyone.
+          prerelease: ${{ contains(github.ref_name, '-') }}
           generate_release_notes: true
 
   publish-winget:

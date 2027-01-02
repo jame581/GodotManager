@@ -24,6 +24,7 @@ services.AddSingleton<InstallerService>();
 services.AddSingleton(new HttpClient { Timeout = Timeout.InfiniteTimeSpan });
 services.AddSingleton<GodotDownloadUrlBuilder>();
 services.AddSingleton<GodotVersionFetcher>();
+services.AddSingleton<UpdateChecker>();
 
 var registrar = new TypeRegistrar(services);
 var app = new CommandApp(registrar);

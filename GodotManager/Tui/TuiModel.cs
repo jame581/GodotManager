@@ -11,6 +11,9 @@ internal sealed record RemoveAction(InstallEntry Entry, bool DeleteFiles) : TuiA
 internal sealed record CancelInstallAction : TuiAction;
 internal sealed record RefreshAction : TuiAction;
 internal sealed record QuitAction : TuiAction;
+internal sealed record CopyUpdateAction(UpdateOffer Offer) : TuiAction;
+internal sealed record RemindUpdateAction : TuiAction;
+internal sealed record SkipUpdateAction(UpdateOffer Offer) : TuiAction;
 
 internal enum Panel
 {
@@ -46,6 +49,7 @@ internal sealed class TuiModel
     private IReadOnlySet<Guid> _missing = new HashSet<Guid>();
     private List<GodotRelease> _releases = [];
     private TuiPopup? _quitPopup;
+    private UpdateOffer? _update;
 
     public TuiModel(Func<DateTime>? clock = null) => _clock = clock ?? (() => DateTime.Now);
 
@@ -171,6 +175,30 @@ internal sealed class TuiModel
 
     public void Show(TuiPopup popup) => Popup = popup;
 
+    /// <summary>Shows the update dialog now, or once an open popup or filter is done.</summary>
+    public void OfferUpdate(UpdateOffer offer)
+    {
+        _update = offer;
+        ShowWaitingUpdate();
+    }
+
+    private void ShowWaitingUpdate()
+    {
+        if (_update is not { } offer || Popup is not null || Filtering)
+        {
+            return;
+        }
+
+        _update = null;
+        var later = new MenuOption('l', "Remind me later", "tomorrow", new RemindUpdateAction());
+        Show(new MenuPopup("Update available", $"godman {offer.Latest} is out. You have {offer.Current}.",
+        [
+            new('c', offer.Command.IsLink ? "Copy download link" : "Copy update command", "", new CopyUpdateAction(offer)),
+            later,
+            new('s', "Skip this version", "until the next one", new SkipUpdateAction(offer))
+        ], Tone.Warn, offer.Command.Text, later));
+    }
+
     public void FocusPanel(Panel panel)
     {
         Focus = panel;
@@ -258,6 +286,17 @@ internal sealed class TuiModel
     }
 
     public TuiAction? Handle(TuiKey key)
+    {
+        var action = HandleKey(key);
+        if (action is null)
+        {
+            ShowWaitingUpdate();
+        }
+
+        return action;
+    }
+
+    private TuiAction? HandleKey(TuiKey key)
     {
         if (key.Code == KeyCode.Quit)
         {
@@ -527,5 +566,8 @@ internal sealed class TuiModel
 
         x             cancel the running install
         q             quit
+
+        godman looks for a new version of itself once a week.
+        To turn that off, set GODMAN_NO_UPDATE_CHECK=1.
         """;
 }

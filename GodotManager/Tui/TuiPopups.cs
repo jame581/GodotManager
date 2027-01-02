@@ -52,8 +52,11 @@ internal sealed class MessagePopup(string title, string text, Tone tone = Tone.A
 
 internal sealed record MenuOption(char Key, string Label, string Hint, TuiAction? Action);
 
-/// <summary>A question with a short list of answers, each with its own letter. Escape always means none of them.</summary>
-internal sealed class MenuPopup(string title, string intro, IReadOnlyList<MenuOption> options, Tone tone = Tone.Accent) : TuiPopup
+/// <summary>A question with a short list of answers, each with its own letter.</summary>
+/// <param name="footer">Extra text below the answers.</param>
+/// <param name="escape">The answer escape stands for; without one it means none of them.</param>
+internal sealed class MenuPopup(string title, string intro, IReadOnlyList<MenuOption> options, Tone tone = Tone.Accent,
+    string? footer = null, MenuOption? escape = null) : TuiPopup
 {
     private int _selected;
 
@@ -61,7 +64,7 @@ internal sealed class MenuPopup(string title, string intro, IReadOnlyList<MenuOp
     public override Tone Tone => tone;
     public override int PreferredWidth => 64;
     public override IReadOnlyList<KeyHint> Keys =>
-        [new("enter", "choose"), new(string.Join(' ', options.Select(x => x.Key)), "shortcuts"), new("esc", "cancel")];
+        [new("enter", "choose"), new(string.Join(' ', options.Select(x => x.Key)), "shortcuts"), new("esc", escape?.Label.ToLowerInvariant() ?? "cancel")];
 
     public override IReadOnlyList<IReadOnlyList<Span>> Lines(int width)
     {
@@ -71,6 +74,12 @@ internal sealed class MenuPopup(string title, string intro, IReadOnlyList<MenuOp
         var label = options.Max(x => TuiCanvas.Measure(x.Label)) + 3;
         lines.AddRange(options.Select(x => (IReadOnlyList<Span>)
             [new Span($"{x.Key}  ", Tone.Accent, true), new Span(x.Label.PadRight(label)), new Span(x.Hint, Tone.Dim)]));
+        if (footer is not null)
+        {
+            lines.Add([]);
+            lines.AddRange(Wrapped(footer, width, Tone.Dim));
+        }
+
         return lines;
     }
 
@@ -78,7 +87,7 @@ internal sealed class MenuPopup(string title, string intro, IReadOnlyList<MenuOp
     {
         if (key.Code == KeyCode.Escape)
         {
-            return PopupResult.Dismiss;
+            return new PopupResult(true, escape?.Action);
         }
 
         if (key.Code == KeyCode.Enter)
