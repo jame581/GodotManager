@@ -28,9 +28,11 @@ internal sealed partial record UpdateCommand(string Text, bool IsLink = false)
     /// <summary>The install script replaces a plain download too, when told where it is.</summary>
     internal static UpdateCommand ForLinux(string? processPath, string home, Func<string, bool> isWritable)
     {
-        var directory = Path.GetDirectoryName(processPath);
+        // Not Path.GetDirectoryName: on Windows, where the tests also run, it changes the slashes.
+        var slash = processPath?.LastIndexOf('/') ?? -1;
+        var directory = slash > 0 ? processPath![..slash] : null;
         // /usr/bin belongs to the package manager. An unusual path is not worth quoting.
-        if (directory is null or "/usr/bin" || Path.GetFileName(processPath) != "godman" || !PlainPath().IsMatch(directory))
+        if (directory is null or "/usr/bin" || processPath![(slash + 1)..] != "godman" || !PlainPath().IsMatch(directory))
         {
             return DownloadPage;
         }
