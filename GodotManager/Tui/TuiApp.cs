@@ -3,6 +3,7 @@ using GodotManager.Config;
 using GodotManager.Domain;
 using GodotManager.Services;
 using GodotManager.Tui.Views;
+using Spectre.Console;
 using Terminal.Gui.App;
 using Terminal.Gui.Drawing;
 using Terminal.Gui.Input;
@@ -22,6 +23,7 @@ internal sealed class TuiApp
     private readonly AppPaths _paths;
     private readonly GodotDownloadUrlBuilder _urlBuilder;
     private readonly GodotVersionFetcher _fetcher;
+    private readonly UpdateChecker _updates;
     private readonly TuiModel _model = new();
 
     // One registry change at a time: each loads the file, changes it and saves it.
@@ -31,6 +33,7 @@ internal sealed class TuiApp
     private IApplication? _app;
     private ScreenView? _view;
     private volatile bool _closing;
+    private string? _updateCommand;
 
     public TuiApp(
         RegistryService registry,
@@ -38,7 +41,8 @@ internal sealed class TuiApp
         EnvironmentService environment,
         AppPaths paths,
         GodotDownloadUrlBuilder urlBuilder,
-        GodotVersionFetcher fetcher)
+        GodotVersionFetcher fetcher,
+        UpdateChecker updates)
     {
         _registry = registry;
         _installer = installer;
@@ -46,6 +50,7 @@ internal sealed class TuiApp
         _paths = paths;
         _urlBuilder = urlBuilder;
         _fetcher = fetcher;
+        _updates = updates;
     }
 
     public int Run()
@@ -82,6 +87,7 @@ internal sealed class TuiApp
         }
 
         FetchReleases(skipCache: false);
+        CheckForUpdate();
 
         app.Run(window);
 
@@ -91,6 +97,14 @@ internal sealed class TuiApp
         Task.WhenAll(_work).ContinueWith(_ => { }).Wait(TimeSpan.FromSeconds(5));
         window.Dispose();
         ((IDisposable)app).Dispose();
+        if (_updateCommand is not null)
+        {
+            // Also here because not every Linux desktop has a clipboard tool.
+            AnsiConsole.WriteLine("To update godman:");
+            // Past the console's word wrap: a line break inside the command would break it when pasted.
+            AnsiConsole.Profile.Out.Writer.WriteLine(_updateCommand);
+        }
+
         return 0;
     }
 
@@ -163,6 +177,15 @@ internal sealed class TuiApp
             case RefreshAction:
                 Work("Could not read the list of installs", () => Task.CompletedTask);
                 FetchReleases(skipCache: true);
+                break;
+            case CopyUpdateAction copy:
+                CopyUpdate(copy.Offer.Command);
+                break;
+            case RemindUpdateAction:
+                _updates.RemindTomorrow();
+                break;
+            case SkipUpdateAction skip:
+                _updates.Skip(skip.Offer);
                 break;
         }
 
@@ -292,6 +315,30 @@ internal sealed class TuiApp
             }
         });
     }
+
+    /// <summary>Not in <see cref="_work"/>: quitting must not wait for the network.</summary>
+    private void CheckForUpdate() => _ = Task.Run(async () =>
+    {
+        if (await _updates.CheckAsync() is { } offer)
+        {
+            Ui(() => _model.OfferUpdate(offer));
+        }
+    });
+
+    private void CopyUpdate(UpdateCommand command)
+    {
+        // Until godman is updated the dialog comes back, but not on the next start.
+        _updates.RemindTomorrow();
+        _updateCommand = command.Text;
+        var what = command.IsLink ? "download link" : "update command";
+        _model.AddLog(CopyToClipboard(command.Text)
+            ? $"Copied the {what}. Quit godman, then {(command.IsLink ? "open" : "run")} it"
+            : $"No clipboard found. Quit godman to see the {what}");
+    }
+
+    private bool CopyToClipboard(string text) => OperatingSystem.IsLinux()
+        ? LinuxClipboard.TryCopy(text)
+        : _app?.Clipboard?.TrySetClipboardData(text) ?? false;
 
     private async Task ActivateAsync(InstallEntry selected)
     {

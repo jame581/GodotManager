@@ -22,6 +22,8 @@ internal sealed class Godman : IDisposable
         _environment = new Dictionary<string, string?>
         {
             ["NO_COLOR"] = "1",
+            // GitHub counts the update check, so test runs must not add to it.
+            ["GODMAN_NO_UPDATE_CHECK"] = "1",
             ["GODOT_HOME"] = null,
             ["XDG_DATA_HOME"] = null,
             ["GODMAN_HOME"] = null,

@@ -18,6 +18,7 @@ godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage
 - An application-launcher entry for every install: a GNOME/XDG `.desktop` file on Linux, a Start Menu shortcut on Windows.
 - Dry-run mode to preview install/activate operations without making changes.
 - Cleanup command to remove installs, shims, and config.
+- The TUI tells you when a new godman is out and copies the command that updates it ([details](#update-check)).
 - Downloads are verified against Godot's published SHA-512 checksums, resume automatically if interrupted, and are cleaned up after install.
 
 ### Prerequisites
@@ -141,6 +142,25 @@ godman install --version 4.5.1 --edition Standard --platform linux --activate --
 ### Global options
 All commands accept the following global options:
 - `--verbose` / `-V` — enable diagnostic warnings for best-effort operations (shim cleanup, PATH updates, shortcut creation, cache I/O, etc.). By default these operations fail silently; with `--verbose` they print `warn:` messages to the console.
+
+## Update check
+When you start the TUI, godman looks for a new version of itself at most once a week, in the
+background. If there is one, a small dialog offers to copy the update command, to remind you
+tomorrow, or to skip that version. godman never updates itself, and the other commands never
+check.
+
+- **What is sent**: a plain download of `godman-version.txt` from the latest GitHub release,
+  with no ID and nothing about you or your installs. GitHub shows its download total on the
+  release, and that number is the only thing the author sees. Like any website, GitHub
+  itself sees your IP address.
+- **Turn it off**: set the environment variable `GODMAN_NO_UPDATE_CHECK=1`. On Windows run
+  `setx GODMAN_NO_UPDATE_CHECK 1` and open a new terminal; on Linux add
+  `export GODMAN_NO_UPDATE_CHECK=1` to your shell's startup file. It is also off when `CI`
+  is set.
+- **Offline**: nothing happens, and godman tries again the next day.
+- **The command** depends on how you installed godman: `winget upgrade` for WinGet, the
+  install script on Linux, and a link to the download page for anything else. Quit godman
+  before you run it. A new version can take a while to reach WinGet.
 
 ## Paths
 ### Linux

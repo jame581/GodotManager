@@ -65,6 +65,15 @@ and state live in `TuiModel`, popups in `TuiPopups`, drawing in `TuiScreen` on a
 `InstallerService` reads the registry before the download and saves it afterwards, so the
 model refuses activate, deactivate and remove while an install runs.
 
+## Update check
+
+`UpdateChecker` fetches `godman-version.txt`, an asset of the latest release written by
+`release.yml`. The asset's download total is Jan's only usage number, so nothing automated may
+fetch it: it is off when `CI` or `GODMAN_NO_UPDATE_CHECK` is set, and `GodotManager.AppTests`
+sets the latter. Only the TUI checks. It must stay silent on failure and carry no identifier;
+README "Update check" promises both, so change them together. `UpdateCommand` picks the command
+from where the binary runs; a new package format needs a case there.
+
 ## Path resolution & test isolation
 
 `AppPaths` reads `GODMAN_HOME` and `GODMAN_GLOBAL_ROOT` (with legacy

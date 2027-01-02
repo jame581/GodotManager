@@ -289,4 +289,39 @@ public class TuiModelTests
         Type(KeyCode.Left, KeyCode.BackTab);
         Assert.Equal(Panel.Available, _model.Focus);
     }
+
+    private static readonly UpdateOffer Update = new("1.4.1", "1.5.0", new UpdateCommand("winget upgrade"));
+
+    [Theory]
+    [InlineData('c', typeof(CopyUpdateAction))]
+    [InlineData('l', typeof(RemindUpdateAction))]
+    [InlineData('s', typeof(SkipUpdateAction))]
+    [InlineData('\r', typeof(CopyUpdateAction))]
+    [InlineData('\x1b', typeof(RemindUpdateAction))]
+    public void UpdateDialog_ReturnsTheAnswer_AndCloses(char key, Type expected)
+    {
+        _model.OfferUpdate(Update);
+
+        var action = Type(key switch { '\r' => KeyCode.Enter, '\x1b' => KeyCode.Escape, _ => key });
+
+        Assert.IsType(expected, action);
+        Assert.Null(_model.Popup);
+    }
+
+    [Fact]
+    public void UpdateDialog_WaitsForAnOpenPopupOrFilter()
+    {
+        Type("?");
+        _model.OfferUpdate(Update);
+        Assert.Equal("Keys", _model.Popup!.Title);
+        Type(KeyCode.Escape);
+        Assert.Equal("Update available", _model.Popup!.Title);
+
+        Type("s/4");
+        _model.OfferUpdate(Update);
+        Type(".5");
+        Assert.Null(_model.Popup);
+        Type(KeyCode.Enter);
+        Assert.Equal("Update available", _model.Popup!.Title);
+    }
 }

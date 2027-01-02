@@ -11,9 +11,9 @@ internal sealed class TuiCommand : AsyncCommand<TuiCommand.Settings>
 {
     private readonly TuiApp _app;
 
-    public TuiCommand(RegistryService registry, InstallerService installer, EnvironmentService environment, AppPaths paths, GodotDownloadUrlBuilder urlBuilder, GodotVersionFetcher fetcher)
+    public TuiCommand(RegistryService registry, InstallerService installer, EnvironmentService environment, AppPaths paths, GodotDownloadUrlBuilder urlBuilder, GodotVersionFetcher fetcher, UpdateChecker updates)
     {
-        _app = new TuiApp(registry, installer, environment, paths, urlBuilder, fetcher);
+        _app = new TuiApp(registry, installer, environment, paths, urlBuilder, fetcher, updates);
     }
 
     internal sealed class Settings : GlobalSettings { }

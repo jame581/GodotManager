@@ -48,4 +48,4 @@ under the xunit host. Everything else is plain C# and is tested:
 | `HealthReport` | The short version of `doctor` |
 | `TuiApp` | Runs the actions, with the same elevation rules as the CLI |
 
-An update notice can later be a `MenuPopup`.
+The update notice is a `MenuPopup`. Rules for the check itself are in CLAUDE.md.
