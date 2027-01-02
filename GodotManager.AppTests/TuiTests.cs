@@ -17,10 +17,36 @@ public partial class TuiTests
         using var godman = Godman.Sandboxed();
         godman.Run("install", "--version", "9.9.1", "--archive", godman.Archive("9.9.1")).Ok();
 
+        await RunUntilShown(godman, "9.9.1");
+    }
+
+    /// <summary>
+    /// The update check hides its failures, so losing its saved state would go unnoticed. The
+    /// next check is days away, so this makes no request.
+    /// </summary>
+    [Fact]
+    public async Task Tui_TellsAboutAnUpdateFoundEarlier()
+    {
+        using var godman = Godman.Sandboxed();
+        Directory.CreateDirectory(godman.ConfigDirectory);
+        File.WriteAllText(Path.Combine(godman.ConfigDirectory, "update-check.json"),
+            $$"""{ "nextCheck": "{{DateTimeOffset.Now.AddDays(3):O}}", "latest": "999.0.0" }""");
+
+        await RunUntilShown(godman, "999.0.0", new() { ["GODMAN_NO_UPDATE_CHECK"] = "", ["CI"] = "" });
+    }
+
+    /// <summary>Starts the TUI, waits for the text, and quits with Ctrl+Q.</summary>
+    private static async Task RunUntilShown(Godman godman, string expected, Dictionary<string, string>? extra = null)
+    {
         var environment = new Dictionary<string, string> { ["TERM"] = "xterm-256color" };
         foreach (var (name, value) in godman.Environment)
         {
             environment[name] = value ?? "";
+        }
+
+        foreach (var (name, value) in extra ?? [])
+        {
+            environment[name] = value;
         }
 
         using var terminal = await PtyProvider.SpawnAsync(
@@ -39,8 +65,8 @@ public partial class TuiTests
         var screen = new StringBuilder();
         var reading = Task.Run(() => ReadAll(terminal.ReaderStream, screen));
 
-        await Eventually(() => Text(screen).Contains("9.9.1") || terminal.WaitForExit(0));
-        Assert.True(Text(screen).Contains("9.9.1"), $"The TUI never showed the install. It wrote:\n{Text(screen)}");
+        await Eventually(() => Text(screen).Contains(expected) || terminal.WaitForExit(0));
+        Assert.True(Text(screen).Contains(expected), $"The TUI never showed {expected}. It wrote:\n{Text(screen)}");
 
         // Ctrl+Q. Sent again each time: input typed before the main loop runs can be lost.
         var exited = await Eventually(() =>
