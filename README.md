@@ -5,7 +5,7 @@
 [![Latest Release](https://img.shields.io/badge/GitHub-Release-blue?logo=github)](https://github.com/jame581/GodotManager/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/jame581/GodotManager/blob/main/LICENSE)
 
-godman (formerly Godot Manager) is a .NET 10 console/TUI tool to install, manage, and activate Godot Engine builds (Standard and .NET) on Linux and Windows.
+godman (formerly Godot Manager) is a .NET 11 console/TUI tool to install, manage, and activate Godot Engine builds (Standard and .NET) on Linux and Windows.
 
 ## Features
 - Install from official URLs (auto-built) or local archives; supports Linux and Windows, Standard or .NET editions.
@@ -23,7 +23,7 @@ godman (formerly Godot Manager) is a .NET 10 console/TUI tool to install, manage
 **Pre-built releases** are self-contained — no runtime needed. Just download and run.
 
 **Building from source** requires:
-* [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download)
+* [.NET 11 SDK](https://dotnet.microsoft.com/en-us/download)
 
 ## Screenshots
 
