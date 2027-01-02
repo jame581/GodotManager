@@ -1,3 +1,5 @@
-using Xunit;
+using Xunit.Sdk;
+using Xunit.v3;
 
-[assembly: CollectionBehavior(DisableTestParallelization = true)]
+// Tests share process-wide environment variables, so they must not overlap.
+[assembly: Parallelization(Mode = ParallelMode.None)]

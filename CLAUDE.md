@@ -1,6 +1,6 @@
 # GodotManager (godman)
 
-.NET 10 console + TUI tool to install/manage Godot Engine builds. CLI is `godman`.
+.NET 11 console + TUI tool to install/manage Godot Engine builds. CLI is `godman`.
 End-user docs live in README.md — this file is for navigating the codebase.
 
 ## Build & Test

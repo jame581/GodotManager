@@ -1,7 +1,7 @@
 # Godot Installation Manager — Plan
 
 ## Scope
-- .NET 10 console app to manage Godot installs (Standard and .NET) on Windows and Linux.
+- .NET 11 console app to manage Godot installs (Standard and .NET) on Windows and Linux.
 - Maintain installs registry, download/unpack builds, set active install via env var and shim.
 - Supports both User and Global installation scopes on Windows and Linux.
 - Phase 1: core CLI ✅; Phase 2: TUI built with Spectre.Console.CLI ✅; Phase 4: TUI Rework ✅; Phase 5: Linux packaging (partial) ✅; Phase 6: WinGet publishing ✅; Phase 7: install-flow robustness (1.3.0) ✅; Phase 7b: elevation parity ✅; Phase 8: global root out of the shim directory (1.4.0) ✅; 1.4.1: follow-ups from the 1.4.0 review ✅.

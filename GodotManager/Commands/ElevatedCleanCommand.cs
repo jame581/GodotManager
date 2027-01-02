@@ -26,7 +26,7 @@ internal sealed class ElevatedCleanCommand : Command<ElevatedCleanCommand.Settin
         _diagnostics = diagnostics;
     }
 
-    protected override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
         {

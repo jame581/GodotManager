@@ -21,7 +21,7 @@ internal sealed class RemoveCommand : AsyncCommand<RemoveCommand.Settings>
         _paths = paths;
     }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         try
         {
