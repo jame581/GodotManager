@@ -1,5 +1,6 @@
 using GodotManager.Domain;
 using System;
+using System.IO;
 
 namespace GodotManager.Tests.Helpers;
 
@@ -8,6 +9,19 @@ namespace GodotManager.Tests.Helpers;
 /// </summary>
 internal static class InstallEntryFactory
 {
+    /// <summary>An install directory with what a launcher entry needs: on macOS, the app it clones.</summary>
+    public static string CreateDirectory(string path)
+    {
+        Directory.CreateDirectory(path);
+        if (OperatingSystem.IsMacOS())
+        {
+            var program = Directory.CreateDirectory(Path.Combine(path, "Godot.app", "Contents", "MacOS")).FullName;
+            File.WriteAllText(Path.Combine(program, "Godot"), "fake binary");
+        }
+
+        return path;
+    }
+
     public static InstallEntry Create(
         string version = "4.5.1",
         InstallEdition edition = InstallEdition.Standard,

@@ -165,7 +165,7 @@ public class CleanCommandTests : IDisposable
     [Fact]
     public void Clean_RemovesOnlyGodmanLauncherEntries()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsLinux()) return;
         var installPath = Path.Combine(_fixture.TempRoot, "i");
         Directory.CreateDirectory(installPath);
         var user = InstallEntryFactory.Create(path: installPath);
@@ -189,7 +189,7 @@ public class CleanCommandTests : IDisposable
         // Parity-review F3: an unprivileged clean printed "Removed" for each launcher
         // file it deleted and nothing at all for the global ones it could not, while
         // neighbouring global items print "Failed to remove".
-        if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) return; // POSIX permission simulation
+        if (!OperatingSystem.IsLinux() || Environment.IsPrivilegedProcess) return; // POSIX permission simulation
         var installPath = Path.Combine(_fixture.TempRoot, "i");
         Directory.CreateDirectory(installPath);
         var global = InstallEntryFactory.Create(scope: InstallScope.Global, path: installPath);

@@ -393,7 +393,9 @@ public class AppPathsTests
             Assert.DoesNotContain(fixture.TempRoot, paths.GetLauncherDirectory(InstallScope.Global));
             if (!OperatingSystem.IsWindows())
             {
-                Assert.Equal("/usr/local/share/applications", paths.GetLauncherDirectory(InstallScope.Global));
+                Assert.Equal(
+                    OperatingSystem.IsMacOS() ? "/Applications/godman" : "/usr/local/share/applications",
+                    paths.GetLauncherDirectory(InstallScope.Global));
             }
         }
         finally
@@ -405,7 +407,7 @@ public class AppPathsTests
     [Fact]
     public void Linux_LauncherPaths_UnderLauncherRoot_FollowXdgLayout()
     {
-        if (OperatingSystem.IsWindows())
+        if (!OperatingSystem.IsLinux())
         {
             return;
         }

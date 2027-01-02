@@ -17,7 +17,7 @@ public class LauncherServiceTests : IDisposable
     {
         var folder = dirName ?? $"Godot_v{version}-stable_linux.x86_64";
         var path = Path.Combine(_fixture.TempRoot, "installs", folder);
-        Directory.CreateDirectory(path);
+        InstallEntryFactory.CreateDirectory(path);
         File.WriteAllText(Path.Combine(path, folder), "fake binary");
         return InstallEntryFactory.Create(version: version, scope: scope, path: path);
     }
@@ -67,7 +67,7 @@ public class LauncherServiceTests : IDisposable
     [Fact]
     public void Create_Linux_WritesDesktopFileAndIcon()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsLinux()) return;
         var entry = MakeInstalledEntry();
 
         _fixture.Launcher.Create(entry);
@@ -88,6 +88,7 @@ public class LauncherServiceTests : IDisposable
         if (OperatingSystem.IsWindows()) return;
         var a = MakeInstalledEntry(dirName: "a");
         var b = MakeInstalledEntry(dirName: "b");
+        b.LauncherFileName = LauncherService.ChooseEntryFileName(b, [a, b]);
 
         _fixture.Launcher.Create(a);
         _fixture.Launcher.Create(b);
@@ -98,9 +99,31 @@ public class LauncherServiceTests : IDisposable
     }
 
     [Fact]
+    public void MacEntries_AreCompleteAppsAndGoWithTheirFolder()
+    {
+        if (!OperatingSystem.IsMacOS()) return;
+        var entry = MakeInstalledEntry();
+        var broken = MakeInstalledEntry("4.6.0");
+        Directory.Delete(Path.Combine(broken.Path, "Godot.app"), recursive: true);
+
+        _fixture.Launcher.Create(entry);
+        _fixture.Launcher.Create(entry);
+        _fixture.Launcher.Create(broken);
+
+        var folder = _fixture.Paths.GetLauncherDirectory(InstallScope.User);
+        var app = Assert.Single(Directory.GetFileSystemEntries(folder));
+        Assert.Equal("Godot 4.7.2 (Standard).app", Path.GetFileName(app));
+        Assert.Equal("fake binary", File.ReadAllText(Path.Combine(app, "Contents", "MacOS", "Godot")));
+
+        Assert.Equal([folder], _fixture.Launcher.DeleteAll(InstallScope.User, [entry]));
+        Assert.False(Directory.Exists(folder));
+        Assert.True(Directory.Exists(Path.Combine(entry.Path, "Godot.app")));
+    }
+
+    [Fact]
     public void DeleteAll_Linux_RemovesOnlyGodmanEntriesAndTheIcon()
     {
-        if (OperatingSystem.IsWindows()) return;
+        if (!OperatingSystem.IsLinux()) return;
         var entry = MakeInstalledEntry();
         _fixture.Launcher.Create(entry);
         var dir = _fixture.Paths.GetLauncherDirectory(InstallScope.User);

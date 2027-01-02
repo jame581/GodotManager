@@ -342,9 +342,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         var result = await installer.InstallAsync(request);
 
         // Assert
-        var expectedFolder = platform == InstallPlatform.Windows
-            ? "4.5.2-standard-windows-user"
-            : "4.5.2-standard-linux-user";
+        var expectedFolder = $"4.5.2-standard-{platform.ToString().ToLowerInvariant()}-user";
         var expectedPath = Path.Combine(_fixture.Paths.GetInstallRoot(InstallScope.User), expectedFolder);
 
         Assert.Equal(expectedPath, result.Path);
@@ -741,7 +739,7 @@ public class InstallerServiceIntegrationTests : IDisposable
         Assert.True(File.Exists(Path.Combine(target, "README.txt")));
 
         // The atomic swap leaves nothing beside or inside the target.
-        Assert.Empty(Directory.GetDirectories(target));
+        Assert.DoesNotContain(Directory.GetDirectories(target), x => Path.GetFileName(x) != "Godot.app");
 
         File.Delete(mockArchive);
     }

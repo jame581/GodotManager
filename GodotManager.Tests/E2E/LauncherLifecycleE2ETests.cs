@@ -154,7 +154,9 @@ public class LauncherLifecycleE2ETests : IDisposable
         await InstallAsync("4.5.1", "--path", target);
         await InstallAsync("4.5.1", "--path", target, "--force");
 
-        var files = Directory.GetFiles(_fixture.Paths.GetLauncherDirectory(InstallScope.User), "godman-godot-*.desktop");
+        var files = Directory.GetFileSystemEntries(
+            _fixture.Paths.GetLauncherDirectory(InstallScope.User),
+            OperatingSystem.IsMacOS() ? "*.app" : "godman-godot-*.desktop");
         Assert.Single(files);
     }
 
@@ -468,8 +470,7 @@ public class LauncherLifecycleE2ETests : IDisposable
         // caught by LinuxElevation.Check before the launcher is touched, so it would no
         // longer pin that the launcher entry is deleted only after the save succeeds.
         if (OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess) return; // POSIX permission simulation
-        var installPath = Path.Combine(_fixture.TempRoot, "user-install");
-        Directory.CreateDirectory(installPath);
+        var installPath = InstallEntryFactory.CreateDirectory(Path.Combine(_fixture.TempRoot, "user-install"));
         var entry = InstallEntryFactory.Create(scope: InstallScope.User, path: installPath);
         entry.LauncherEntry = true;
         await _fixture.Registry.SaveAsync(new InstallRegistry { Installs = [entry] });
