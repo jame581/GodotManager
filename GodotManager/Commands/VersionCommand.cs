@@ -18,7 +18,7 @@ internal sealed class VersionCommand : Command<VersionCommand.Settings>
     internal static string GodmanVersion =>
         typeof(VersionCommand).Assembly.GetName().Version?.ToString(3) ?? "unknown";
 
-    protected override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         AnsiConsole.MarkupLineInterpolated($"[green]godman[/] {GodmanVersion}");
         AnsiConsole.MarkupLineInterpolated($"[grey]runtime[/] {RuntimeInformation.FrameworkDescription}");

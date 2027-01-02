@@ -27,7 +27,7 @@ internal sealed class ActivateCommand : AsyncCommand<ActivateCommand.Settings>
         _diagnostics = diagnostics;
     }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         var registry = await _registry.LoadAsync();
         var install = registry.Installs.FirstOrDefault(x => x.Id == settings.Id);

@@ -82,7 +82,7 @@ internal sealed class DoctorCommand : AsyncCommand<DoctorCommand.Settings>
             ? "Still in use -- godman does not move user install roots while GODMAN_HOME is set. If it names your own home, run godman once without it; otherwise move the installs by hand. Do not delete this directory."
             : $"Still in use -- godman does not move this directory while {(isGlobalRoot ? "GODMAN_GLOBAL_ROOT" : "GODMAN_HOME")} is a relative path. Set it to an absolute path; do not delete this directory.";
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         var registry = await _registry.LoadAsync();
         var active = registry.GetActive();
