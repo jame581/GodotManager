@@ -1,0 +1,44 @@
+name: app-tests
+
+# Every pull request tests the published binary with small fake archives. The weekly and
+# manual runs also download real Godot builds.
+on:
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+          - os: windows-latest
+            rid: win-x64
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: "11.0.x"
+
+      - name: Publish
+        uses: ./.github/actions/publish-app
+        with:
+          rid: ${{ matrix.rid }}
+
+      - name: Test
+        uses: ./.github/actions/test-app
+        with:
+          downloads: ${{ github.event_name != 'pull_request' }}

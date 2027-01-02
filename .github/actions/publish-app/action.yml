@@ -1,0 +1,28 @@
+name: Publish godman
+description: Builds the self-contained binary exactly as a release ships it, into ./publish.
+
+inputs:
+  rid:
+    description: Runtime identifier, such as linux-x64.
+    required: true
+  version:
+    description: Version to stamp (X.Y.Z). Empty keeps the one in the project file.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Publish
+      shell: bash
+      env:
+        RID: ${{ inputs.rid }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        args=()
+        if [[ -n "$VERSION" ]]; then
+          # Assembly versions are numbers only: 1.5.0-beta1 gives 1.5.0.0.
+          number="${VERSION%%-*}.0"
+          args=(-p:Version="$VERSION" -p:InformationalVersion="$VERSION" -p:AssemblyVersion="$number" -p:FileVersion="$number")
+        fi
+        dotnet publish GodotManager/GodotManager.csproj -c Release -r "$RID" --self-contained true \
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true "${args[@]}" -o publish
