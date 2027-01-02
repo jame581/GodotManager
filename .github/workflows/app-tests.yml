@@ -42,3 +42,9 @@ jobs:
         uses: ./.github/actions/test-app
         with:
           downloads: ${{ github.event_name != 'pull_request' }}
+
+      - name: Build and test the Linux packages
+        if: matrix.rid == 'linux-x64'
+        uses: ./.github/actions/package-linux
+        with:
+          version: 0.0.2

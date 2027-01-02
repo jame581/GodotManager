@@ -23,6 +23,7 @@ obj/
 *.nupkg
 *.snupkg
 publish/
+packages/
 
 # Tooling
 artifacts/

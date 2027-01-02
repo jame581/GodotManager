@@ -17,6 +17,14 @@ public class HealthReportTests
     }
 
     [Fact]
+    public void SecondCopyOfGodman_IsAProblem()
+    {
+        using var fixture = new GodmanTestFixture();
+        var check = HealthReport.Build(new InstallRegistry(), fixture.Paths, "two copies").Single(x => x.Problem is not null);
+        Assert.Equal(("two copies", "more than one godman"), (check.Detail, check.Problem));
+    }
+
+    [Fact]
     public void MissingFolder_AndNothingActive_AreProblems()
     {
         using var fixture = new GodmanTestFixture();

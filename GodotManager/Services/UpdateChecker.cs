@@ -73,7 +73,7 @@ internal sealed class UpdateChecker(AppPaths paths, HttpClient httpClient)
 
         return Parse(state.Latest) is { } found && found > Parse(Current)
             && state.Latest != state.Skipped && !IsAhead(state.RemindAt, now)
-            ? new UpdateOffer(Current, state.Latest!, UpdateCommand.ForThisInstall())
+            ? new UpdateOffer(Current, state.Latest!, UpdateCommand.ForThisInstall(state.Latest!))
             : null;
     }
 

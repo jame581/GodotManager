@@ -12,7 +12,7 @@ internal static class HealthReport
 {
     public const string Command = "godot command";
 
-    public static IReadOnlyList<HealthCheck> Build(InstallRegistry registry, AppPaths paths)
+    public static IReadOnlyList<HealthCheck> Build(InstallRegistry registry, AppPaths paths, string? copiesWarning = null)
     {
         var checks = new List<HealthCheck>();
         void Add(string name, string detail, bool ok, string problem) =>
@@ -21,6 +21,11 @@ internal static class HealthReport
         if (paths.LegacyGlobalRootOverrideWarning is { } legacy)
         {
             Add("GODMAN_GLOBAL_ROOT", legacy, false, "GODMAN_GLOBAL_ROOT is outdated");
+        }
+
+        if (copiesWarning is not null)
+        {
+            Add("godman copies", copiesWarning, false, "more than one godman");
         }
 
         foreach (var entry in registry.Installs)

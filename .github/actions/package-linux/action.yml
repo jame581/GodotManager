@@ -1,0 +1,30 @@
+name: Package godman for Linux
+description: Puts ./publish/godman in a .deb and an .rpm in ./packages, and tests both in containers.
+
+inputs:
+  version:
+    description: Version of the packages (X.Y.Z or X.Y.Z-suffix).
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build the packages
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        command -v rpmbuild || { sudo apt-get update -q && sudo apt-get install -qy rpm; }
+        packaging/build-linux-packages.sh publish/godman "$VERSION" packages
+
+    - name: Install, upgrade and remove them on each distribution
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: packaging/test-linux-packages.sh publish/godman packages "$VERSION"
+
+    - name: Generate checksums
+      shell: bash
+      run: |
+        cd packages
+        for file in *.deb *.rpm; do sha256sum "$file" > "$file.sha256"; done

@@ -39,4 +39,5 @@ pushing the tag.
 4. Merge the PR to `main` (`gh pr merge --rebase`), then `git checkout main && git pull`.
 5. **Ask the user**, then: `git tag vX.Y.Z && git push origin vX.Y.Z`.
 6. `gh run watch` on the `release` run; confirm `gh release view vX.Y.Z` lists
-   `godman-windows-x64-X.Y.Z.zip`, `godman-linux-x64-X.Y.Z.tar.gz`, and checksums.
+   `godman-windows-x64-X.Y.Z.zip`, `godman-linux-x64-X.Y.Z.tar.gz`, `godman_X.Y.Z_amd64.deb`, `godman-X.Y.Z-1.x86_64.rpm`,
+   and checksums.
