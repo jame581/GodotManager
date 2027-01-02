@@ -22,7 +22,7 @@ internal sealed class ElevatedRemoveCommand : AsyncCommand<ElevatedRemoveCommand
         _environment = environment;
     }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsWindows())
         {

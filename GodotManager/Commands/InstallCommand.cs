@@ -23,7 +23,7 @@ internal sealed class InstallCommand : AsyncCommand<InstallCommand.Settings>
         _diagnostics = diagnostics;
     }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         try
         {

@@ -33,7 +33,7 @@ internal sealed class CleanCommand : Command<CleanCommand.Settings>
         public bool Yes { get; set; }
     }
 
-    protected override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override int Execute(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         // Linux: stop before anything -- user-scope paths included -- is deleted when there
         // are global targets this user cannot remove, rather than cleaning half and printing

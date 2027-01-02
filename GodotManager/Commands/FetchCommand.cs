@@ -15,7 +15,7 @@ internal sealed class FetchCommand : AsyncCommand<FetchCommand.Settings>
         _fetcher = fetcher;
     }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         try
         {

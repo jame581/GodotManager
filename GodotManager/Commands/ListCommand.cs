@@ -20,7 +20,7 @@ internal sealed class ListCommand : AsyncCommand<ListCommand.Settings>
 
     internal sealed class Settings : GlobalSettings { }
 
-    protected override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
+    public override async Task<int> ExecuteAsync(CommandContext context, Settings settings, CancellationToken cancellationToken)
     {
         // Printed before the table: with the variable misread, global installs are missing
         // from it, and this is the reason why.
